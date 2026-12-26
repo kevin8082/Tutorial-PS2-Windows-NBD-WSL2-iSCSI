@@ -272,21 +272,19 @@ ISCSICLI="/mnt/c/Windows/System32/iscsicli.exe"
 if [ ! -f "$CONFIG_FILE" ]; then
     clear
     echo "=========================================="
-    echo "       FIRST-TIME SETUP - PS2 IP          "
+    echo "     CONFIGURACAO INICIAL - IP DO PS2     "
     echo "=========================================="
-    read -p "Enter your PS2 IP address (e.g. 192.168.100.6): " SAVED_IP
+    read -p "Digite o endereco IP do seu PS2 (ex: 192.168.100.6): " SAVED_IP
     echo "$SAVED_IP" > "$CONFIG_FILE"
 fi
 
 DEFAULT_IP=$(cat "$CONFIG_FILE")
 
 disconnect_windows() {
-    echo "Disconnecting iSCSI target on Windows..."
-    SESSION_ID=$("$ISCSICLI" SessionList 2>/dev/null | tr -d '
-' | grep -oE '0x[0-9a-fA-F]+-0x[0-9a-fA-F]+' | head -n 1)
+    echo "Desconectando destino iSCSI no Windows..."
+    SESSION_ID=$("$ISCSICLI" SessionList 2>/dev/null | tr -d '\r' | grep -oE '0x[0-9a-fA-F]+-0x[0-9a-fA-F]+' | head -n 1)
     if [ -n "$SESSION_ID" ]; then
-        "$ISCSICLI" LogoutTarget "$SESSION_ID" | tr -d '
-'
+        "$ISCSICLI" LogoutTarget "$SESSION_ID" | tr -d '\r'
     fi
     "$ISCSICLI" RemoveTargetPortal 127.0.0.1 3260 >/dev/null 2>&1
 }
@@ -294,19 +292,19 @@ disconnect_windows() {
 while true; do
     clear
     echo "=========================================="
-    echo "     PS2 NBD -> iSCSI MANAGER (AUTO)      "
+    echo "    GERENCIADOR PS2 NBD -> iSCSI (AUTO)   "
     echo "=========================================="
-    echo "1) Connect PS2 ($DEFAULT_IP)"
-    echo "2) Change saved PS2 IP & Connect"
-    echo "3) Disconnect / clean up session"
-    echo "0) Exit"
+    echo "1) Conectar PS2 ($DEFAULT_IP)"
+    echo "2) Alterar IP salvo do PS2 e Conectar"
+    echo "3) Desconectar / limpar sessao"
+    echo "0) Sair"
     echo "------------------------------------------"
-    read -p "Select an option: " OPTION
+    read -p "Selecione uma opcao: " OPTION
 
     case "$OPTION" in
         1|2)
             if [ "$OPTION" == "2" ]; then
-                read -p "Enter new PS2 IP address: " IP
+                read -p "Digite o novo endereco IP do PS2: " IP
                 echo "$IP" > "$CONFIG_FILE"
                 DEFAULT_IP="$IP"
             else
@@ -314,51 +312,49 @@ while true; do
             fi
 
             echo ""
-            echo "[1/4] Loading NBD module and connecting to $IP..."
+            echo "[1/4] Carregando modulo NBD e conectando em $IP..."
             sudo modprobe nbd max_part=8
             sudo nbd-client "$IP" 10809 /dev/nbd0
 
-            echo "[2/4] Exporting block device via Linux iSCSI (sync mode)..."
+            echo "[2/4] Exportando dispositivo de bloco via iSCSI do Linux (modo sync)..."
             sudo service tgt start
             sudo tgtadm --lld iscsi --op new --mode target --tid 1 -T "$TARGET"
             sudo tgtadm --lld iscsi --op new --mode logicalunit --tid 1 --lun 1 -b /dev/nbd0 --bsoflags="sync"
             sudo tgtadm --lld iscsi --op bind --mode target --tid 1 -I ALL
 
-            echo "[3/4] Connecting automatically to Windows iSCSI Initiator..."
-            "$ISCSICLI" AddTargetPortal 127.0.0.1 3260 | tr -d '
-'
-            "$ISCSICLI" QLoginTarget "$TARGET" | tr -d '
-'
+            echo "[3/4] Conectando automaticamente ao Iniciador iSCSI do Windows..."
+            "$ISCSICLI" AddTargetPortal 127.0.0.1 3260 | tr -d '\r'
+            "$ISCSICLI" QLoginTarget "$TARGET" | tr -d '\r'
 
             echo ""
-            echo ">>> CONNECTED! You can now open PFS2 HDD Manager 2.0.0."
-            echo ">>> REMINDER: Close PFS2 HDD Manager before disconnecting."
+            echo ">>> CONECTADO! Voce ja pode abrir o PFS2 HDD Manager 2.0.0."
+            echo ">>> LEMBRETE: Feche o PFS2 HDD Manager antes de desconectar."
             echo ""
-            read -p "Press [ENTER] here when you are ready to DISCONNECT..."
+            read -p "Pressione [ENTER] aqui quando estiver pronto para DESCONECTAR..."
 
             echo ""
-            echo "[4/4] Safely disconnecting Windows, iSCSI, and NBD..."
+            echo "[4/4] Desconectando Windows, iSCSI e NBD com seguranca..."
             disconnect_windows
             sudo tgtadm --lld iscsi --op delete --force --mode target --tid 1
             sudo nbd-client -d /dev/nbd0
-            echo ">>> SAFELY DISCONNECTED! You can now close the NBD Server on PS2."
-            read -p "Press [ENTER] to return to menu..."
+            echo ">>> DESCONECTADO COM SEGURANCA! Voce ja pode fechar o NBD Server no PS2."
+            read -p "Pressione [ENTER] para voltar ao menu..."
             ;;
         3)
             echo ""
-            echo "Cleaning up Windows, iSCSI, and NBD sessions..."
+            echo "Limpando sessoes do Windows, iSCSI e NBD..."
             disconnect_windows
             sudo tgtadm --lld iscsi --op delete --force --mode target --tid 1 2>/dev/null
             sudo nbd-client -d /dev/nbd0 2>/dev/null
-            echo ">>> Cleanup complete!"
-            read -p "Press [ENTER] to return to menu..."
+            echo ">>> Limpeza concluida!"
+            read -p "Pressione [ENTER] para voltar ao menu..."
             ;;
         0)
-            echo "Exiting..."
+            echo "Saindo..."
             exit 0
             ;;
         *)
-            echo "Invalid option!"
+            echo "Opcao invalida!"
             sleep 1
             ;;
     esac
@@ -382,7 +378,7 @@ if %errorLevel% neq 0 (
     powershell -Command "Start-Process '%~f0' -Verb RunAs"
     exit /b
 )
-title PS2 NBD - iSCSI Manager
+title Gerenciador PS2 NBD - iSCSI
 wsl.exe -d Ubuntu bash -c "~/ps2.sh"
 ```
 
