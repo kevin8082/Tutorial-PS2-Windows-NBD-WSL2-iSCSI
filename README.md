@@ -87,13 +87,7 @@ DEFAULT_IP=$(cat "$CONFIG_FILE")
 
 disconnect_windows() {
     echo "Disconnecting iSCSI target on Windows..."
-    "$ISCSICLI" RemovePersistentTarget \* "$TARGET" 127.0.0.1 3260 >/dev/null 2>&1
-    SESSION_ID=$("$ISCSICLI" SessionList 2>/dev/null | tr -d '\r' | grep -oE '0x[0-9a-fA-F]+-0x[0-9a-fA-F]+' | head -n 1)
-    if [ -n "$SESSION_ID" ]; then
-        "$ISCSICLI" LogoutTarget "$SESSION_ID" | tr -d '\r'
-    fi
-    "$ISCSICLI" RemoveTargetPortal 127.0.0.1 3260 >/dev/null 2>&1
-    "$ISCSICLI" RefreshTargetPortal 127.0.0.1 3260 >/dev/null 2>&1
+    /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -Command "Disconnect-IscsiTarget -NodeAddress '$TARGET' -Confirm:\$false -ErrorAction SilentlyContinue; Remove-IscsiTargetPortal -TargetPortalAddress 127.0.0.1 -Confirm:\$false -ErrorAction SilentlyContinue"
 }
 
 while true; do
@@ -130,10 +124,7 @@ while true; do
             sudo tgtadm --lld iscsi --op bind --mode target --tid 1 -I ALL
 
             echo "[3/4] Connecting automatically to Windows iSCSI Initiator..."
-            "$ISCSICLI" AddTargetPortal 127.0.0.1 3260 | tr -d '
-'
-            "$ISCSICLI" QLoginTarget "$TARGET" | tr -d '
-'
+            /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -Command "New-IscsiTargetPortal -TargetPortalAddress 127.0.0.1 -ErrorAction SilentlyContinue | Out-Null; Connect-IscsiTarget -NodeAddress '$TARGET' -IsPersistent:\$false | Out-Null"
 
             echo ""
             echo ">>> CONNECTED! You can now open PFS2 HDD Manager 2.0.0."
@@ -282,13 +273,7 @@ DEFAULT_IP=$(cat "$CONFIG_FILE")
 
 disconnect_windows() {
     echo "Desconectando destino iSCSI no Windows..."
-    "$ISCSICLI" RemovePersistentTarget \* "$TARGET" 127.0.0.1 3260 >/dev/null 2>&1
-    SESSION_ID=$("$ISCSICLI" SessionList 2>/dev/null | tr -d '\r' | grep -oE '0x[0-9a-fA-F]+-0x[0-9a-fA-F]+' | head -n 1)
-    if [ -n "$SESSION_ID" ]; then
-        "$ISCSICLI" LogoutTarget "$SESSION_ID" | tr -d '\r'
-    fi
-    "$ISCSICLI" RemoveTargetPortal 127.0.0.1 3260 >/dev/null 2>&1
-    "$ISCSICLI" RefreshTargetPortal 127.0.0.1 3260 >/dev/null 2>&1
+    /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -Command "Disconnect-IscsiTarget -NodeAddress '$TARGET' -Confirm:\$false -ErrorAction SilentlyContinue; Remove-IscsiTargetPortal -TargetPortalAddress 127.0.0.1 -Confirm:\$false -ErrorAction SilentlyContinue"
 }
 
 while true; do
@@ -325,8 +310,7 @@ while true; do
             sudo tgtadm --lld iscsi --op bind --mode target --tid 1 -I ALL
 
             echo "[3/4] Conectando automaticamente ao Iniciador iSCSI do Windows..."
-            "$ISCSICLI" AddTargetPortal 127.0.0.1 3260 | tr -d '\r'
-            "$ISCSICLI" QLoginTarget "$TARGET" | tr -d '\r'
+            /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -Command "New-IscsiTargetPortal -TargetPortalAddress 127.0.0.1 -ErrorAction SilentlyContinue | Out-Null; Connect-IscsiTarget -NodeAddress '$TARGET' -IsPersistent:\$false | Out-Null"
 
             echo ""
             echo ">>> CONECTADO! Voce ja pode abrir o PFS2 HDD Manager 2.0.0."
