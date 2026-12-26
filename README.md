@@ -10,6 +10,8 @@
 
 Mount your PlayStation 2 internal HDD over the network on Windows 11 (`NBD -> WSL2 -> iSCSI`) **without disabling Secure Boot** or enabling Test Signing, allowing full block-level access in **PFS2 HDD Manager 2.0.0**.
 
+> **Prerequisite:** Hardware Virtualization (`Intel VT-x` / `AMD-V` / `SVM Mode`) must be enabled in your motherboard BIOS for WSL2 to work.
+
 ### Part 1 — One-Time Setup (Install WSL2 + Compile Custom Kernel with NBD Support)
 
 **1. In Windows PowerShell (as Administrator):**
@@ -195,6 +197,8 @@ wsl.exe -d Ubuntu bash -c "~/ps2.sh"
 > *Nota: Este guia e os scripts de automação foram desenvolvidos com assistência de IA e testados/validados passo a passo em hardware real (PS2 Fat + RiptOPL + Windows 11 com Secure Boot ativado + PFS2 HDD Manager 2.0.0).*
 
 Monte o HD interno do PlayStation 2 pela rede no Windows 11 (`NBD -> WSL2 -> iSCSI`) **sem desligar o Secure Boot** nem ativar o Modo de Teste, garantindo acesso completo em nível de bloco no **PFS2 HDD Manager 2.0.0**.
+
+> **Pré-requisito:** A virtualização por hardware (`Intel VT-x` / `AMD-V` / `SVM Mode`) precisa estar ativada na BIOS da sua placa-mãe para o WSL2 funcionar.
 
 ### Parte 1 — Preparação Única (Instalar WSL2 + Compilar Kernel Customizado com Suporte a NBD)
 
