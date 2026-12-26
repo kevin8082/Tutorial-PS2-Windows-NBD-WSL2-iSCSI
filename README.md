@@ -36,7 +36,7 @@ cd ~/wsl-kernel
 Enable **NBD (`CONFIG_BLK_DEV_NBD=y`)** and disable `DEBUG_INFO_BTF` (prevents GCC 14+ build errors):
 ```bash
 cp Microsoft/config-wsl .config
-./scripts/config --enable CONFIG_BLK_DEV_NBD
+./scripts/config --set-val CONFIG_BLK_DEV_NBD y
 ./scripts/config --disable CONFIG_DEBUG_INFO_BTF
 make olddefconfig
 ```
@@ -223,7 +223,7 @@ cd ~/wsl-kernel
 Habilite o módulo **NBD (`CONFIG_BLK_DEV_NBD=y`)** e desative o `DEBUG_INFO_BTF` (evita erro de compilação no GCC 14+):
 ```bash
 cp Microsoft/config-wsl .config
-./scripts/config --enable CONFIG_BLK_DEV_NBD
+./scripts/config --set-val CONFIG_BLK_DEV_NBD y
 ./scripts/config --disable CONFIG_DEBUG_INFO_BTF
 make olddefconfig
 ```
