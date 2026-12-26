@@ -73,7 +73,6 @@ cat << 'EOF' > ~/ps2.sh
 #!/bin/bash
 CONFIG_FILE="$HOME/.ps2_ip"
 TARGET="iqn.2026-12.ps2:hdd"
-ISCSICLI="/mnt/c/Windows/System32/iscsicli.exe"
 
 if [ ! -f "$CONFIG_FILE" ]; then
     clear
@@ -260,7 +259,6 @@ cat << 'EOF' > ~/ps2.sh
 #!/bin/bash
 CONFIG_FILE="$HOME/.ps2_ip"
 TARGET="iqn.2026-12.ps2:hdd"
-ISCSICLI="/mnt/c/Windows/System32/iscsicli.exe"
 
 if [ ! -f "$CONFIG_FILE" ]; then
     clear
