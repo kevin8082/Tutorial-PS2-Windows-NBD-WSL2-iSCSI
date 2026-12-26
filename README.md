@@ -2,14 +2,11 @@
 
 **Language / Idioma:** [English](#english) | [Português (PT-BR)](#português-pt-br)
 
-> *Note / Nota: This guide and automation scripts were created with AI assistance and thoroughly tested/verified step-by-step on real hardware (PS2 Fat + RiptOPL + Windows 11 with Secure Boot enabled + PFS2 HDD Manager 2.0.0).*
-> *Este guia e os scripts de automação foram desenvolvidos com assistência de IA e testados/validados passo a passo em hardware real (PS2 Fat + RiptOPL + Windows 11 com Secure Boot ativado + PFS2 HDD Manager 2.0.0).*
-
 ---
 
 ## English
 
-> *Note: This guide and automation scripts were created with AI assistance and tested/verified on real hardware (PS2 Fat + RiptOPL + Windows 11 with Secure Boot enabled + PFS2 HDD Manager 2.0.0).*
+> *Note: This guide and automation scripts were created with AI assistance and thoroughly tested/verified step-by-step on real hardware (PS2 Fat + RiptOPL + Windows 11 with Secure Boot enabled + PFS2 HDD Manager 2.0.0).*
 
 Mount your PlayStation 2 internal HDD over the network on Windows 11 (`NBD -> WSL2 -> iSCSI`) **without disabling Secure Boot** or enabling Test Signing, allowing full block-level access in **PFS2 HDD Manager 2.0.0**.
 
