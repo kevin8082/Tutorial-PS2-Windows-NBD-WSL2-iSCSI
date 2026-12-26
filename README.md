@@ -67,7 +67,7 @@ wsl --shutdown
 Run this block once inside **Ubuntu (WSL2)** to create `~/ps2.sh`. It features:
 * **First-time IP setup:** Prompts for your PS2 IP on the first run and saves it to `~/.ps2_ip` for future 1-key connections.
 * **`--bsoflags="sync"`:** Enforces write-through synchronization so **PFS2 HDD Manager 2.0.0** displays accurate transfer speeds/progress and prevents APA partition corruption.
-* **Language-independent Windows iSCSI automation:** Automatically logs in and logs out via `iscsicli.exe` (`0x...-0x...` session ID matching).
+* **Language-independent Windows iSCSI automation:** Automatically connects and disconnects via native Windows PowerShell cmdlets (`Connect-IscsiTarget -IsPersistent:$false` / `Disconnect-IscsiTarget`), avoiding persistent favorite targets stuck in *"Reconnecting..."*.
 
 ```bash
 cat << 'EOF' > ~/ps2.sh
@@ -172,7 +172,7 @@ chmod +x ~/ps2.sh
 
 *(Prerequisite: Open **iSCSI Initiator** (`iscsicpl.exe`) once on Windows and click **Yes** if prompted to start the Microsoft iSCSI service).*
 
-Create a file named **`PS2_HDD.bat`** on your Windows Desktop with the following content (auto-elevates to Administrator for `iscsicli.exe`):
+Create a file named **`PS2_HDD.bat`** on your Windows Desktop with the following content (auto-elevates to Administrator for Windows iSCSI):
 ```bat
 @echo off
 net session >nul 2>&1
@@ -255,7 +255,7 @@ wsl --shutdown
 Cole este bloco uma única vez dentro do **Ubuntu (WSL2)** para criar o `~/ps2.sh`. Ele inclui:
 * **Configuração inicial de IP:** Pergunta o IP do seu PS2 na primeira execução e salva em `~/.ps2_ip` para conectar com 1 tecla nas próximas vezes.
 * **`--bsoflags="sync"`:** Força gravação síncrona (*write-through*) para o **PFS2 HDD Manager 2.0.0** exibir progresso/velocidade reais e evitar corrupção na tabela APA.
-* **Automação iSCSI independente de idioma:** Conecta e desconecta automaticamente no Windows via `iscsicli.exe` (capturando o ID hexadecimal `0x...-0x...`).
+* **Automação iSCSI independente de idioma:** Conecta e desconecta automaticamente no Windows via cmdlets nativos do PowerShell (`Connect-IscsiTarget -IsPersistent:$false` / `Disconnect-IscsiTarget`), evitando destinos favoritos presos em *"Reconectando-se..."*.
 
 ```bash
 cat << 'EOF' > ~/ps2.sh
@@ -360,7 +360,7 @@ chmod +x ~/ps2.sh
 
 *(Pré-requisito: Abra o **Iniciador iSCSI** (`iscsicpl.exe`) uma única vez no Windows e clique em **Sim** caso peça para iniciar o serviço Microsoft iSCSI).*
 
-Crie um arquivo chamado **`PS2_HDD.bat`** na Área de Trabalho do Windows com o conteúdo abaixo (já se auto-eleva como Administrador para o `iscsicli.exe`):
+Crie um arquivo chamado **`PS2_HDD.bat`** na Área de Trabalho do Windows com o conteúdo abaixo (já se auto-eleva como Administrador para o iSCSI do Windows):
 ```bat
 @echo off
 net session >nul 2>&1
