@@ -6,26 +6,19 @@
 
 ## English
 
-Mount a PlayStation 2 internal HDD over the local network on **Windows 11** as a native block device (`\\.\PhysicalDriveX`) using **NBD + WSL2 (Custom Kernel) + iSCSI**, keeping **Secure Boot 100% enabled** (no unsigned drivers or Test Mode required).
+Mount your PlayStation 2 internal HDD over the local network on **Windows 11 with Secure Boot enabled** using **NBD -> WSL2 -> iSCSI**, allowing full block-level access in **PFS2 HDD Manager 2.0.0** without installing unsigned Windows drivers (`wnbd`) or enabling Test Signing Mode.
 
-### Prerequisites
-* **PlayStation 2** with an internal HDD and **OPL / RiptOPL** (with NBD Server support).
-* **Windows 11** with **WSL2** enabled.
-* **PFS2 HDD Manager 2.0.0** (or PFS BatchKit / HDL Dump).
+### Part 1 — One-Time Setup (Install WSL2 + Compile Custom Kernel with NBD)
 
----
-
-### Part 1 — One-Time Setup (Compile WSL2 Kernel with NBD Support)
-
-#### 1. Windows PowerShell (Run as Administrator)
-Install Ubuntu on WSL2 (skip if already installed):
+#### 1. In Windows PowerShell (as Administrator)
+Install Ubuntu on WSL2 (if not already installed):
 ```powershell
 wsl --install -d Ubuntu
 ```
 *(Create your Linux username and password when the Ubuntu window opens).*
 
-#### 2. Ubuntu Terminal (WSL2)
-Install build dependencies, `cpio`, `nbd-client`, and `tgt` (Linux iSCSI target):
+#### 2. Inside the Ubuntu (WSL2) Terminal
+Install all required build tools and packages (`cpio`, `nbd-client`, and `tgt` for iSCSI):
 ```bash
 sudo apt update && sudo apt install -y build-essential flex bison libssl-dev libelf-dev bc dwarves python3 git cpio nbd-client tgt
 ```
@@ -36,7 +29,7 @@ git clone --depth=1 -b linux-msft-wsl-6.6.y https://github.com/microsoft/WSL2-Li
 cd ~/wsl-kernel
 ```
 
-Enable **NBD (`CONFIG_BLK_DEV_NBD=y`)** and disable `DEBUG_INFO_BTF` (prevents build errors on GCC 14+):
+Enable **NBD (`CONFIG_BLK_DEV_NBD=y`)** and disable `DEBUG_INFO_BTF` (prevents GCC 14+ compilation errors):
 ```bash
 cp Microsoft/config-wsl .config
 ./scripts/config --enable CONFIG_BLK_DEV_NBD
@@ -44,33 +37,30 @@ cp Microsoft/config-wsl .config
 make olddefconfig
 ```
 
-Compile the kernel (`-Wno-error` ensures compatibility with newer GCC versions) and copy `bzImage` to `C:\`:
+Compile the kernel and copy `bzImage` to `C:\wsl-kernel`:
 ```bash
 make -j$(nproc) HOSTCFLAGS="-Wno-error" KCFLAGS="-Wno-error"
 mkdir -p /mnt/c/wsl-kernel
 cp arch/x86/boot/bzImage /mnt/c/wsl-kernel/bzImage-nbd
 ```
 
-#### 3. Windows PowerShell (Outside Ubuntu)
-Point WSL2 to your custom kernel and shut down the VM:
+#### 3. Back in Windows PowerShell (outside Ubuntu)
+Point WSL2 to your custom kernel and restart WSL2:
 ```powershell
 @"
 [wsl2]
-kernel=C:\wsl-kernel\bzImage-nbd
+kernel=C:\\wsl-kernel\\bzImage-nbd
 "@ | Out-File -FilePath "$env:USERPROFILE\.wslconfig" -Encoding ascii
 
 wsl --shutdown
 ```
-*(Wait 5 seconds and reopen **Ubuntu** from the Start Menu).*
+*(Wait 5 seconds and open Ubuntu again from the Start Menu).*
 
 ---
 
-### Part 2 — Automated All-in-One Script (`~/ps2.sh`)
+### Part 2 — Create the Automated Manager Script (`~/ps2.sh`)
 
-Run this block once inside **Ubuntu (WSL2)** to create an interactive script that:
-* Prompts for your PS2 IP on first launch and saves it to `~/.ps2_ip`.
-* Connects NBD and exports the block device via iSCSI using `--bsoflags="sync"` (prevents fake RAM cache progress bars and ensures strict APA partition consistency).
-* Automatically logs in and logs out of the **Windows iSCSI Initiator** (`iscsicli.exe`) regardless of Windows display language.
+Paste this entire block once inside the **Ubuntu (WSL2)** terminal. It automatically asks for your PS2 IP on first run (saving it to `~/.ps2_ip`), connects NBD, exports the drive via iSCSI with `--bsoflags="sync"` (ensuring APA filesystem integrity and real transfer progress), and automatically connects/disconnects the Windows iSCSI Initiator regardless of Windows display language:
 
 ```bash
 cat << 'EOF' > ~/ps2.sh
@@ -174,14 +164,14 @@ EOF
 chmod +x ~/ps2.sh
 ```
 
-*(Note: Open **iSCSI Initiator** (`iscsicpl.exe`) once on Windows and click **Yes** if prompted to start the Microsoft iSCSI service automatically).*
+*(Note: Open **iSCSI Initiator** (`iscsicpl.exe`) once on Windows and click **Yes** if prompted to start the Microsoft iSCSI service).*
 
 ---
 
-### Part 3 — One-Click Windows Desktop Shortcut (`PS2_HDD.bat`)
+### Part 3 — Create a One-Click Desktop Shortcut (`PS2_HDD.bat`)
 
-Create a file named `PS2_HDD.bat` on your Windows Desktop with the following content (it automatically requests Administrator privileges required by `iscsicli.exe` and launches `~/ps2.sh`):
-
+1. Right-click your Windows Desktop -> **New** -> **Text Document**.
+2. Paste the following code (auto-elevates as Administrator so `iscsicli.exe` works seamlessly):
 ```bat
 @echo off
 net session >nul 2>&1
@@ -192,40 +182,34 @@ if %errorLevel% neq 0 (
 title PS2 NBD - iSCSI Manager
 wsl.exe -d Ubuntu bash -c "~/ps2.sh"
 ```
+3. Save as **`PS2_HDD.bat`** (`Save as type: All Files (*.*)`).
 
----
+### Daily Workflow
+1. On PS2 (**OPL / RiptOPL**): Start **NBD Server**.
+2. On Windows: Double-click **`PS2_HDD.bat`** and press **`1`** + **`Enter`**.
+3. If Windows Disk Management asks to initialize the disk, click **Cancel** (never initialize MBR/GPT).
+4. Open **PFS2 HDD Manager 2.0.0** to install/manage games and files.
+5. When done: Close **PFS2 HDD Manager 2.0.0**, press **`Enter`** in the `PS2_HDD.bat` window to safely unmount everything, then close the NBD Server on PS2.
 
-### Part 4 — Daily Workflow
-
-1. **On PS2 (OPL / RiptOPL):** Ensure **HDD Device Start Mode** is set to `Auto` and **HDD Write Operations** is set to `On`, then go to Network settings and select **Start NBD Server**.
-2. **On Windows 11:** Double-click `PS2_HDD.bat`, accept the UAC prompt, press **`1`** + **`Enter`**, and enter your Ubuntu `sudo` password.
-3. **Important:** If Windows Disk Management asks to "Initialize Disk" (MBR/GPT), click **Cancel**. Open **PFS2 HDD Manager 2.0.0** to manage games, artwork (`ART`), cheats (`CHT`), or files via **PFS Explorer**.
-4. **Disconnecting Safely:** Close **PFS2 HDD Manager 2.0.0** (and Task Manager if viewing the iSCSI disk), press **`ENTER`** in the `PS2_HDD.bat` window, and wait for `>>> SAFELY DISCONNECTED!` before closing the NBD Server on the PS2.
+> *Note: This guide and automation scripts were created with AI assistance and tested/verified on real hardware (PS2 Fat + RiptOPL + Windows 11 with Secure Boot enabled + PFS2 HDD Manager 2.0.0).*
 
 ---
 
 ## Português (PT-BR)
 
-Monte o HD interno do **PlayStation 2** pela rede local no **Windows 11** como um disco físico real (`\\.\PhysicalDriveX`) usando **NBD + WSL2 (Kernel Customizado) + iSCSI**, mantendo o **Secure Boot 100% ativado** (sem precisar instalar drivers não assinados ou ativar o Modo de Teste do Windows).
+Monte o HD interno do seu PlayStation 2 pela rede local no **Windows 11 com Secure Boot ativado** usando **NBD -> WSL2 -> iSCSI**, permitindo acesso completo em nível de bloco no **PFS2 HDD Manager 2.0.0** sem precisar instalar drivers não assinados no Windows (`wnbd`) nem ativar o Modo de Teste.
 
-### Pré-requisitos
-* **PlayStation 2** com HD interno e **OPL / RiptOPL** (com suporte a NBD Server).
-* **Windows 11** com **WSL2** ativado.
-* **PFS2 HDD Manager 2.0.0** (ou PFS BatchKit / HDL Dump).
+### Parte 1 — Preparação Única (Instalar WSL2 + Compilar Kernel Customizado com NBD)
 
----
-
-### Parte 1 — Configuração Única (Compilar Kernel WSL2 com Suporte a NBD)
-
-#### 1. PowerShell do Windows (como Administrador)
-Instale o Ubuntu no WSL2 (pule se já estiver instalado):
+#### 1. No PowerShell do Windows (como Administrador)
+Instale o Ubuntu no WSL2 (caso ainda não esteja instalado):
 ```powershell
 wsl --install -d Ubuntu
 ```
 *(Crie seu usuário e senha Linux quando a janela do Ubuntu abrir).*
 
-#### 2. Terminal do Ubuntu (WSL2)
-Instale as dependências de compilação, `cpio`, `nbd-client` e `tgt` (servidor iSCSI do Linux):
+#### 2. Dentro do Terminal do Ubuntu (WSL2)
+Instale todas as ferramentas e pacotes necessários (`cpio`, `nbd-client` e `tgt` para iSCSI):
 ```bash
 sudo apt update && sudo apt install -y build-essential flex bison libssl-dev libelf-dev bc dwarves python3 git cpio nbd-client tgt
 ```
@@ -236,7 +220,7 @@ git clone --depth=1 -b linux-msft-wsl-6.6.y https://github.com/microsoft/WSL2-Li
 cd ~/wsl-kernel
 ```
 
-Ative o módulo **NBD (`CONFIG_BLK_DEV_NBD=y`)** e desative o `DEBUG_INFO_BTF` (evita erro de compilação no GCC 14+):
+Habilite o **NBD (`CONFIG_BLK_DEV_NBD=y`)** e desative `DEBUG_INFO_BTF` (evita erro de compilação no GCC 14+):
 ```bash
 cp Microsoft/config-wsl .config
 ./scripts/config --enable CONFIG_BLK_DEV_NBD
@@ -244,33 +228,30 @@ cp Microsoft/config-wsl .config
 make olddefconfig
 ```
 
-Compile o kernel (`-Wno-error` garante compatibilidade com versões recentes do GCC) e copie o `bzImage` para o `C:\`:
+Compile o kernel e copie o `bzImage` para `C:\wsl-kernel`:
 ```bash
 make -j$(nproc) HOSTCFLAGS="-Wno-error" KCFLAGS="-Wno-error"
 mkdir -p /mnt/c/wsl-kernel
 cp arch/x86/boot/bzImage /mnt/c/wsl-kernel/bzImage-nbd
 ```
 
-#### 3. PowerShell do Windows (Fora do Ubuntu)
-Aponte o WSL2 para o kernel customizado e reinicie a VM:
+#### 3. De volta ao PowerShell do Windows (fora do Ubuntu)
+Aponte o WSL2 para o kernel customizado e reinicie o WSL2:
 ```powershell
 @"
 [wsl2]
-kernel=C:\wsl-kernel\bzImage-nbd
+kernel=C:\\wsl-kernel\\bzImage-nbd
 "@ | Out-File -FilePath "$env:USERPROFILE\.wslconfig" -Encoding ascii
 
 wsl --shutdown
 ```
-*(Aguarde 5 segundos e abra o **Ubuntu** novamente pelo menu Iniciar).*
+*(Aguarde 5 segundos e abra o Ubuntu novamente pelo Menu Iniciar).*
 
 ---
 
-### Parte 2 — Script Único Automatizado (`~/ps2.sh`)
+### Parte 2 — Criar o Script Gerenciador Automatizado (`~/ps2.sh`)
 
-Cole este bloco uma única vez dentro do **Ubuntu (WSL2)** para criar um script interativo que:
-* Pede o IP do seu PS2 na primeira abertura e salva em `~/.ps2_ip`.
-* Conecta o NBD e exporta o disco via iSCSI com `--bsoflags="sync"` (evita barras de progresso falsas pelo cache da RAM e garante consistência total da tabela APA).
-* Conecta e desconecta automaticamente o **Iniciador iSCSI do Windows** (`iscsicli.exe`) em qualquer idioma (PT-BR ou EN-US).
+Cole este bloco inteiro uma única vez dentro do terminal do **Ubuntu (WSL2)**. Ele pede o IP do PS2 na primeira execução (salvando em `~/.ps2_ip`), conecta o NBD, exporta o disco via iSCSI com `--bsoflags="sync"` (garantindo consistência do sistema APA e progresso real de transferência) e conecta/desconecta automaticamente no Iniciador iSCSI do Windows independentemente do idioma do sistema:
 
 ```bash
 cat << 'EOF' > ~/ps2.sh
@@ -374,14 +355,14 @@ EOF
 chmod +x ~/ps2.sh
 ```
 
-*(Nota: Abra o **Iniciador iSCSI** (`iscsicpl.exe`) no Windows uma única vez e clique em **Sim** caso pergunte se deseja iniciar o serviço iSCSI da Microsoft).*
+*(Nota: Abra o **Iniciador iSCSI** (`iscsicpl.exe`) uma única vez no Windows e clique em **Sim** caso pergunte se deseja iniciar o serviço Microsoft iSCSI).*
 
 ---
 
-### Parte 3 — Atalho de Duplo Clique na Área de Trabalho (`PS2_HDD.bat`)
+### Parte 3 — Criar Atalho de Duplo Clique na Área de Trabalho (`PS2_HDD.bat`)
 
-Crie um arquivo chamado `PS2_HDD.bat` na sua Área de Trabalho do Windows com o conteúdo abaixo (ele solicita permissão de Administrador automaticamente para o `iscsicli.exe` e abre o `~/ps2.sh`):
-
+1. Clique com o botão direito na Área de Trabalho do Windows -> **Novo** -> **Documento de Texto**.
+2. Cole o código abaixo (se auto-eleva como Administrador para que o `iscsicli.exe` funcione sem bloqueios):
 ```bat
 @echo off
 net session >nul 2>&1
@@ -392,12 +373,13 @@ if %errorLevel% neq 0 (
 title PS2 NBD - iSCSI Manager
 wsl.exe -d Ubuntu bash -c "~/ps2.sh"
 ```
+3. Salve como **`PS2_HDD.bat`** (`Tipo: Todos os arquivos (*.*)`).
 
----
+### Uso no Dia a Dia
+1. No PS2 (**OPL / RiptOPL**): Inicie o **NBD Server**.
+2. No Windows: Dê duplo clique no **`PS2_HDD.bat`** e aperte **`1`** + **`Enter`**.
+3. Se o Gerenciamento de Disco do Windows pedir para inicializar o disco, clique em **Cancelar** (nunca inicialize em MBR/GPT).
+4. Abra o **PFS2 HDD Manager 2.0.0** para instalar/gerenciar jogos e arquivos.
+5. Ao terminar: Feche o **PFS2 HDD Manager 2.0.0**, aperte **`Enter`** na janela do `PS2_HDD.bat` para desconectar tudo com segurança e feche o NBD Server no PS2.
 
-### Parte 4 — Uso no Dia a Dia
-
-1. **No PS2 (OPL / RiptOPL):** Deixe **HDD Device Start Mode** em `Auto` e **HDD Write Operations** em `On`, entre nas configurações de rede e inicie o **Start NBD Server**.
-2. **No Windows 11:** Dê duplo clique no `PS2_HDD.bat`, aceite o prompt de Administrador, aperte **`1`** + **`Enter`** e digite sua senha `sudo` do Ubuntu.
-3. **Importante:** Se o Windows pedir para "Inicializar Disco" (MBR/GPT) no Gerenciamento de Disco, clique em **Cancelar**. Abra o **PFS2 HDD Manager 2.0.0** para gerenciar jogos, capas (`ART`), cheats (`CHT`) ou arquivos pelo **PFS Explorer**.
-4. **Desconectar com Segurança:** Feche o **PFS2 HDD Manager 2.0.0** (e o Gerenciador de Tarefas se estiver visualizando o disco iSCSI), aperte **`ENTER`** na janela do `PS2_HDD.bat` e aguarde a mensagem `>>> SAFELY DISCONNECTED!` antes de sair do NBD Server no PS2.
+> *Nota: Este guia e os scripts de automação foram desenvolvidos com assistência de IA e testados/validados em hardware real (PS2 Fat + RiptOPL + Windows 11 com Secure Boot ativado + PFS2 HDD Manager 2.0.0).*
