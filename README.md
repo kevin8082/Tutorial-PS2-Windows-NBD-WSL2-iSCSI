@@ -87,12 +87,11 @@ DEFAULT_IP=$(cat "$CONFIG_FILE")
 
 disconnect_windows() {
     echo "Disconnecting iSCSI target on Windows..."
-    SESSION_ID=$("$ISCSICLI" SessionList 2>/dev/null | tr -d '
-' | grep -oE '0x[0-9a-fA-F]+-0x[0-9a-fA-F]+' | head -n 1)
+        SESSION_ID=$("$ISCSICLI" SessionList 2>/dev/null | tr -d '\r' | grep -oE '0x[0-9a-fA-F]+-0x[0-9a-fA-F]+' | head -n 1)
     if [ -n "$SESSION_ID" ]; then
-        "$ISCSICLI" LogoutTarget "$SESSION_ID" | tr -d '
-'
+        "$ISCSICLI" LogoutTarget "$SESSION_ID" | tr -d '\r'
     fi
+    "$ISCSICLI" RemovePersistentTarget 127.0.0.1 3260 \* "$TARGET" >/dev/null 2>&1
     "$ISCSICLI" RemoveTargetPortal 127.0.0.1 3260 >/dev/null 2>&1
 }
 
@@ -286,6 +285,7 @@ disconnect_windows() {
     if [ -n "$SESSION_ID" ]; then
         "$ISCSICLI" LogoutTarget "$SESSION_ID" | tr -d '\r'
     fi
+    "$ISCSICLI" RemovePersistentTarget 127.0.0.1 3260 \* "$TARGET" >/dev/null 2>&1
     "$ISCSICLI" RemoveTargetPortal 127.0.0.1 3260 >/dev/null 2>&1
 }
 
