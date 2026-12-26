@@ -6,7 +6,7 @@
 
 ## English
 
-> *Note: This guide and automation scripts were created with AI assistance and thoroughly tested/verified step-by-step on real hardware (PS2 Fat + RiptOPL + Windows 11 with Secure Boot enabled + PFS2 HDD Manager 2.0.0).*
+> *Note: This guide and automation scripts were created with AI assistance and validated via clean environment testing on a fresh WSL2 Ubuntu install and real hardware (PS2 Fat + RiptOPL + Windows 11 with Secure Boot enabled + PFS2 HDD Manager 2.0.0).*
 
 Mount your PlayStation 2 internal HDD over the network on Windows 11 (`NBD -> WSL2 -> iSCSI`) **without disabling Secure Boot** or enabling Test Signing, allowing full block-level access in **PFS2 HDD Manager 2.0.0**.
 
@@ -192,7 +192,8 @@ wsl.exe -d Ubuntu bash -c "~/ps2.sh"
 
 ## Português (PT-BR)
 
-> *Nota: Este guia e os scripts de automação foram desenvolvidos com assistência de IA e testados/validados passo a passo em hardware real (PS2 Fat + RiptOPL + Windows 11 com Secure Boot ativado + PFS2 HDD Manager 2.0.0).*
+> *Nota: Este guia e os scripts de automação foram desenvolvidos com assistência de IA e validados via testes em ambiente limpo (instalação virgem do Ubuntu no WSL2) e hardware real (PS2 Fat + RiptOPL + Windows 11 com Secure Boot ativado + PFS2 HDD Manager 2.0.0).*
+
 
 Monte o HD interno do PlayStation 2 pela rede no Windows 11 (`NBD -> WSL2 -> iSCSI`) **sem desligar o Secure Boot** nem ativar o Modo de Teste, garantindo acesso completo em nível de bloco no **PFS2 HDD Manager 2.0.0**.
 
