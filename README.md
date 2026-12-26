@@ -115,7 +115,7 @@ while true; do
 
             echo ""
             echo "[1/4] Loading NBD module and connecting to $IP..."
-            sudo modprobe nbd max_part=8
+            sudo modprobe nbd max_part=8 2>/dev/null
             sudo nbd-client "$IP" 10809 /dev/nbd0
 
             echo "[2/4] Exporting block device via Linux iSCSI (sync mode)..."
@@ -125,7 +125,7 @@ while true; do
             sudo tgtadm --lld iscsi --op bind --mode target --tid 1 -I ALL
 
             echo "[3/4] Connecting automatically to Windows iSCSI Initiator..."
-            /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -Command "New-IscsiTargetPortal -TargetPortalAddress 127.0.0.1 -ErrorAction SilentlyContinue | Out-Null; Connect-IscsiTarget -NodeAddress '$TARGET' -IsPersistent:\$false | Out-Null"
+            /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -Command "New-IscsiTargetPortal -TargetPortalAddress 127.0.0.1 -ErrorAction SilentlyContinue | Out-Null; Connect-IscsiTarget -NodeAddress '$TARGET' -IsPersistent:\$false -ErrorAction SilentlyContinue | Out-Null"
 
             echo ""
             echo ">>> CONNECTED! You can now open PFS2 HDD Manager 2.0.0."
@@ -302,7 +302,7 @@ while true; do
 
             echo ""
             echo "[1/4] Carregando modulo NBD e conectando em $IP..."
-            sudo modprobe nbd max_part=8
+            sudo modprobe nbd max_part=8 2>/dev/null
             sudo nbd-client "$IP" 10809 /dev/nbd0
 
             echo "[2/4] Exportando dispositivo de bloco via iSCSI do Linux (modo sync)..."
@@ -312,7 +312,7 @@ while true; do
             sudo tgtadm --lld iscsi --op bind --mode target --tid 1 -I ALL
 
             echo "[3/4] Conectando automaticamente ao Iniciador iSCSI do Windows..."
-            /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -Command "New-IscsiTargetPortal -TargetPortalAddress 127.0.0.1 -ErrorAction SilentlyContinue | Out-Null; Connect-IscsiTarget -NodeAddress '$TARGET' -IsPersistent:\$false | Out-Null"
+            /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -Command "New-IscsiTargetPortal -TargetPortalAddress 127.0.0.1 -ErrorAction SilentlyContinue | Out-Null; Connect-IscsiTarget -NodeAddress '$TARGET' -IsPersistent:\$false -ErrorAction SilentlyContinue | Out-Null"
 
             echo ""
             echo ">>> CONECTADO! Voce ja pode abrir o PFS2 HDD Manager 2.0.0."
