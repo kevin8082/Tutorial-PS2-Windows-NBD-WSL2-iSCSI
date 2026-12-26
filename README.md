@@ -53,9 +53,8 @@ Point WSL2 to your custom kernel and restart WSL:
 ```powershell
 @"
 [wsl2]
-kernel=C:\wsl-kernel\bzImage-nbd
+kernel=C:\\wsl-kernel\\bzImage-nbd
 "@ | Out-File -FilePath "$env:USERPROFILE\.wslconfig" -Encoding ascii
-
 wsl --shutdown
 ```
 *(Wait 5 seconds and reopen Ubuntu from the Start Menu).*
@@ -241,9 +240,8 @@ Aponte o WSL2 para o kernel customizado e reinicie o WSL:
 ```powershell
 @"
 [wsl2]
-kernel=C:\wsl-kernel\bzImage-nbd
+kernel=C:\\wsl-kernel\\bzImage-nbd
 "@ | Out-File -FilePath "$env:USERPROFILE\.wslconfig" -Encoding ascii
-
 wsl --shutdown
 ```
 *(Aguarde 5 segundos e abra o Ubuntu novamente pelo menu Iniciar).*
