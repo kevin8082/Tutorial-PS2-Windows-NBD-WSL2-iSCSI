@@ -43,7 +43,7 @@ sudo apt update && sudo apt install -y build-essential flex bison libssl-dev lib
 
 Clone o código-fonte oficial do kernel WSL2 da Microsoft:
 ```bash
-git clone --depth=1 -b linux-msft-wsl-6.6.y https://github.com ~/wsl-kernel
+git clone --depth=1 -b linux-msft-wsl-6.6.y https://github.com/microsoft/WSL2-Linux-Kernel.git ~/wsl-kernel
 cd ~/wsl-kernel
 ```
 
