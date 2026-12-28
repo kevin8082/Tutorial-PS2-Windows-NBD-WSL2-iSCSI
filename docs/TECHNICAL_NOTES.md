@@ -31,6 +31,8 @@ Aligning all four layers of the Linux/iSCSI tunnel to match the PS2 IOP's native
 | **Run #2** | Default TCP (`4–6 MB`) + `1 KB` NBD + Default iSCSI | Failed at **~28%** (`0000045d`) | `~5,400 s` (`~1h 30m`) | `~0.42 MiB/s` (`~3.36 Mbps`) |
 | **Run #3** | **64 KB IOP-Aligned (4-Layer Fix)** | **100% Success (`8,126.95 MiB`)** | **`16,222.67 s` (`4h 30m 22s`)** | **`0.501 MiB/s` (`4.20 Mbps`)** |
 
+![God of War DVD9 Transfer Benchmark](benchmark-gow1-dvd9.png)
+
 *Note: PFS2 HDD Manager's CSV log displays `0.25 Mio/s` for full DVD9 images because its ISO size parser reads only Layer 0 (`3.97 GiB` instead of `7.94 GiB`); dividing the actual transferred file size (`8,126.95 MiB`) by the logged transfer duration (`16,222.67 s`) yields the true sustained speed of **`0.501 MiB/s` (`4.20 Mbps`)**.*
 
 ---
