@@ -101,7 +101,7 @@ fi
 DEFAULT_IP=$(cat "$CONFIG_FILE")
 
 disconnect_session() {
-    echo "Desconectando destino iSCSI no Windows..."
+    echo "Desconectando destino iSCSI no Windows e restaurando configuracoes padrao do buffer TCP do WSL2..."
     /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -Command "Disconnect-IscsiTarget -NodeAddress '$TARGET' -Confirm:\$false -ErrorAction SilentlyContinue; Remove-IscsiTargetPortal -TargetPortalAddress 127.0.0.1 -Confirm:\$false -ErrorAction SilentlyContinue"
     sudo sysctl -w net.ipv4.tcp_wmem="4096 16384 4194304" >/dev/null 2>&1
     sudo sysctl -w net.ipv4.tcp_rmem="4096 131072 6291456" >/dev/null 2>&1
