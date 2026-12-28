@@ -19,7 +19,7 @@ Native Windows NBD clients rely on unsigned kernel drivers that require disablin
 
 ## Prerequisites
 
-1. Hardware Virtualization (`Intel VT-x` / `AMD-V` / `SVM Mode`) must be enabled in your motherboard BIOS for WSL2 to work.
+1. **Hardware Virtualization** (`Intel VT-x` / `AMD-V` / `SVM Mode`) must be enabled in your motherboard BIOS for WSL2 to work.
 2. **PlayStation 2 (Fat)** with an internal HDD/SSD and an official Network Adapter (or compatible NBD-capable setup) running **OPL** or **RiptOPL** with the **NBD Server** started.
 3. **Ethernet connection** (direct PC-to-PS2 crossover/straight cable or wired router/switch).
 4. **PFS2 HDD Manager** (`v2.0.0` or newer).
@@ -80,6 +80,7 @@ wsl --shutdown
 Run this block once inside **Ubuntu (WSL2)** to create `~/ps2.sh`. It features:
 * **First-time IP setup:** Prompts for your PS2 IP on the first run and saves it to `~/.ps2_ip` for future 1-key connections.
 * **`--bsoflags="sync"`:** Enforces write-through synchronization so **PFS2 HDD Manager 2.0.0** displays accurate transfer speeds/progress and prevents APA partition corruption.
+* **64 KB PS2 IOP buffer alignment:** Caps TCP (`128 KB`), NBD block requests (`-b 4096` / `max_sectors_kb=64`), and iSCSI segments (`65536`) to match the PS2 IOP's native DMA buffer and prevent network timeouts on large DVD9 games.
 * **Language-independent Windows iSCSI automation:** Automatically connects and disconnects via native Windows PowerShell cmdlets (`Connect-IscsiTarget -IsPersistent:$false` / `Disconnect-IscsiTarget`), avoiding persistent favorite targets stuck in *"Reconnecting..."*.
 
 ```bash
@@ -99,9 +100,11 @@ fi
 
 DEFAULT_IP=$(cat "$CONFIG_FILE")
 
-disconnect_windows() {
+disconnect_session() {
     echo "Disconnecting iSCSI target on Windows..."
     /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -Command "Disconnect-IscsiTarget -NodeAddress '$TARGET' -Confirm:\$false -ErrorAction SilentlyContinue; Remove-IscsiTargetPortal -TargetPortalAddress 127.0.0.1 -Confirm:\$false -ErrorAction SilentlyContinue"
+    sudo sysctl -w net.ipv4.tcp_wmem="4096 16384 4194304" >/dev/null 2>&1
+    sudo sysctl -w net.ipv4.tcp_rmem="4096 131072 6291456" >/dev/null 2>&1
 }
 
 while true; do
@@ -129,12 +132,19 @@ while true; do
             echo ""
             echo "[1/4] Loading NBD module and connecting to $IP..."
             sudo modprobe nbd max_part=8 2>/dev/null
-            sudo nbd-client "$IP" 10809 /dev/nbd0
+            sudo sysctl -w net.ipv4.tcp_wmem="4096 65536 131072" >/dev/null
+			sudo sysctl -w net.ipv4.tcp_rmem="4096 65536 131072" >/dev/null
+			sudo nbd-client -b 4096 "$IP" 10809 /dev/nbd0
+			echo 64 | sudo tee /sys/block/nbd0/queue/max_sectors_kb >/dev/null
+			echo none | sudo tee /sys/block/nbd0/queue/scheduler >/dev/null 2>&1
 
             echo "[2/4] Exporting block device via Linux iSCSI (sync mode)..."
             sudo service tgt start
             sudo tgtadm --lld iscsi --op new --mode target --tid 1 -T "$TARGET"
             sudo tgtadm --lld iscsi --op new --mode logicalunit --tid 1 --lun 1 -b /dev/nbd0 --bsoflags="sync"
+            for param in MaxRecvDataSegmentLength MaxXmitDataSegmentLength MaxBurstLength FirstBurstLength; do
+                sudo tgtadm --lld iscsi --op update --mode target --tid 1 --name "$param" --value 65536
+            done
             sudo tgtadm --lld iscsi --op bind --mode target --tid 1 -I ALL
 
             echo "[3/4] Connecting automatically to Windows iSCSI Initiator..."
@@ -148,7 +158,7 @@ while true; do
 
             echo ""
             echo "[4/4] Safely disconnecting Windows, iSCSI, and NBD..."
-            disconnect_windows
+            disconnect_session
             sudo tgtadm --lld iscsi --op delete --force --mode target --tid 1
             sudo nbd-client -d /dev/nbd0
             echo ">>> SAFELY DISCONNECTED! You can now close the NBD Server on PS2."
@@ -157,7 +167,7 @@ while true; do
         3)
             echo ""
             echo "Cleaning up Windows, iSCSI, and NBD sessions..."
-            disconnect_windows
+            disconnect_session
             sudo tgtadm --lld iscsi --op delete --force --mode target --tid 1 2>/dev/null
             sudo nbd-client -d /dev/nbd0 2>/dev/null
             echo ">>> Cleanup complete!"
