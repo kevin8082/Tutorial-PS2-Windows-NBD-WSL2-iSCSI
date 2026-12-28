@@ -13,7 +13,7 @@ Clientes NBD nativos do Windows dependem de drivers de kernel não assinados que
 
 * **Compatibilidade total com Secure Boot e Windows 11** (drivers 100% assinados pela Microsoft).
 * **Relatório real de progresso sincronizado em hardware** (`--bsoflags="sync"`), impedindo que o cache de memória do Linux (Dirty Page Cache) informe velocidades falsas de transferência.
-* **Alinhamento de buffer IOP do PS2 em 64 KB** em todas as 4 camadas de rede e armazenamento (`TCP` → `NBD` → `Block Queue` → `iSCSI`), evitando saturação do buffer do IOP e quedas de conexão (timeouts) até mesmo em imagens completas de **DVD9 (`7.94 GiB`)**.
+* **Ajuste de meio-buffer do IOP do PS2 (`32 KB` / `X/2`):** Limita as requisições de bloco NBD (`max_sectors_kb=32`) à metade do buffer DMA de `64 KB` do IOP do PS2 junto com segmentos TCP/iSCSI de `64 KB`, maximizando a estabilidade para gerenciar o HD, capas, saves e jogos pequenos/médios *(nota: para ISOs grandes de `DVD5`/`DVD9` acima de ~2,5 GB, recomenda-se o **HDL Game Installer** devido às limitações físicas do IOP do PS2 — veja [docs/TECHNICAL_NOTES.md](../docs/TECHNICAL_NOTES.md))*.
 
 ---
 
@@ -80,7 +80,7 @@ wsl --shutdown
 Execute este bloco uma única vez dentro do **Ubuntu (WSL2)** para criar o arquivo `~/ps2.sh`. Ele conta com:
 * **Configuração inicial de IP:** Solicita o IP do seu PS2 na primeira execução e salva em `~/.ps2_ip` para conexões futuras com apenas uma tecla.
 * **`--bsoflags="sync"`:** Força a sincronização direta (write-through) para que o **PFS2 HDD Manager 2.0.0** exiba velocidades e progresso reais, além de evitar corrupção na partição APA.
-* **Alinhamento de buffer IOP do PS2 em 64 KB:** Limita o TCP (`128 KB`), requisições de bloco NBD (`-b 4096` / `max_sectors_kb=64`) e segmentos iSCSI (`65536`) para corresponder ao buffer DMA nativo do IOP do PS2, evitando quedas de rede em jogos grandes de DVD9.
+* **Ajuste de meio-buffer do IOP do PS2 (`32 KB` / `X/2`):** Limita o TCP (`128 KB`), requisições de bloco NBD (`-b 4096` / `max_sectors_kb=32`) e segmentos iSCSI (`65536`) à metade do buffer nativo de `64 KB` do IOP do PS2, evitando saturação imediata durante o gerenciamento do HD e transferências menores.
 * **Automação iSCSI no Windows independente de idioma:** Conecta e desconecta automaticamente via cmdlets nativos do PowerShell (`Connect-IscsiTarget -IsPersistent:$false` / `Disconnect-IscsiTarget`), evitando destinos favoritos persistentes presos em *"Reconectando..."*.
 
 ```bash
