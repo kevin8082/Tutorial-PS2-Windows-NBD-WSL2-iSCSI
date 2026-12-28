@@ -135,7 +135,7 @@ while true; do
             sudo sysctl -w net.ipv4.tcp_wmem="4096 65536 131072" >/dev/null
             sudo sysctl -w net.ipv4.tcp_rmem="4096 65536 131072" >/dev/null
             sudo nbd-client -b 4096 "$IP" 10809 /dev/nbd0
-            echo 64 | sudo tee /sys/block/nbd0/queue/max_sectors_kb >/dev/null
+            echo 32 | sudo tee /sys/block/nbd0/queue/max_sectors_kb >/dev/null
             echo none | sudo tee /sys/block/nbd0/queue/scheduler >/dev/null 2>&1
 
             echo "[2/4] Exporting block device via Linux iSCSI (sync mode)..."
