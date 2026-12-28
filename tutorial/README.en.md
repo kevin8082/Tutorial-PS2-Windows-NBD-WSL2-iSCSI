@@ -13,7 +13,7 @@ Native Windows NBD clients rely on unsigned kernel drivers that require disablin
 
 * **Full Secure Boot & Windows 11 compatibility** (100% signed Microsoft drivers).
 * **True hardware-synced progress reporting** (`--bsoflags="sync"`), preventing Linux Dirty Page Cache from reporting false transfer speeds.
-* - **PS2 IOP half-buffer tuning (`32 KB` / `X/2`):** Caps NBD block requests (`max_sectors_kb=32`) to half of the PS2 IOP's `64 KB` DMA buffer alongside `64 KB` TCP/iSCSI segments, maximizing stability for HDD management, cover art, saves, and small-to-medium game transfers *(note: for large `DVD5`/`DVD9` ISOs over ~2.5 GB, **HDL Game Installer** is recommended due to PS2 IOP hardware limits — see [docs/TECHNICAL_NOTES.md](../docs/TECHNICAL_NOTES.md))*.
+* **PS2 IOP half-buffer tuning (`32 KB` / `X/2`):** Caps NBD block requests (`max_sectors_kb=32`) to half of the PS2 IOP's `64 KB` DMA buffer alongside `64 KB` TCP/iSCSI segments, maximizing stability for HDD management, cover art, saves, and small-to-medium game transfers *(note: for large `DVD5`/`DVD9` ISOs over ~2.5 GB, **HDL Game Installer** is recommended due to PS2 IOP hardware limits — see [docs/TECHNICAL_NOTES.md](../docs/TECHNICAL_NOTES.md))*.
 
 ---
 
