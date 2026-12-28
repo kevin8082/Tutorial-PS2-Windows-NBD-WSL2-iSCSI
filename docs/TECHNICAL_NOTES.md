@@ -9,6 +9,12 @@
 
 ---
 
+## Architectural Concept: Why iSCSI as a Bridge?
+* **Native Protocol Translation:** Linux natively supports NBD at the kernel level (`nbd.ko`), while Windows 11 natively includes a Microsoft-signed block-level iSCSI Initiator (`MSiSCSI`).
+* **Zero Security Compromises:** Using WSL2 (`tgt`) as a local protocol translator exposes the PS2's NBD block device as a standard physical disk in Windows without unsigned drivers, Test Signing mode, or disabling Secure Boot.
+
+---
+
 ## Root Cause Analysis: The PS2 IOP 64 KB Buffer Bottleneck
 
 During initial stress tests with full-sized **DVD9 (`7.94 GiB` / `8.52 GB`)** images, unthrottled Linux TCP windows (`4–6 MB`) and default `1 KB` NBD block sizes caused severe buffer saturation on the PS2's `33.8 MHz` I/O Processor (`IOP`), leading to TCP retransmissions and Windows `0000045d` (`ERROR_IO_DEVICE`) timeouts around `28%–36%` progress (~2.2–2.9 GiB written).
