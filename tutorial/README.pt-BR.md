@@ -142,9 +142,10 @@ while true; do
             sudo service tgt start
             sudo tgtadm --lld iscsi --op new --mode target --tid 1 -T "$TARGET"
             sudo tgtadm --lld iscsi --op new --mode logicalunit --tid 1 --lun 1 -b /dev/nbd0 --bsoflags="sync"
-            for param in MaxRecvDataSegmentLength MaxXmitDataSegmentLength MaxBurstLength FirstBurstLength; do
-                sudo tgtadm --lld iscsi --op update --mode target --tid 1 --name "$param" --value 65536
-            done
+			sudo tgtadm --lld iscsi --op update --mode target --tid 1 --name MaxRecvDataSegmentLength --value 65536
+			sudo tgtadm --lld iscsi --op update --mode target --tid 1 --name MaxXmitDataSegmentLength --value 65536
+			sudo tgtadm --lld iscsi --op update --mode target --tid 1 --name FirstBurstLength --value 65536
+			sudo tgtadm --lld iscsi --op update --mode target --tid 1 --name MaxBurstLength --value 65536	
             sudo tgtadm --lld iscsi --op bind --mode target --tid 1 -I ALL
 
             echo "[3/4] Conectando automaticamente ao Iniciador iSCSI do Windows..."
