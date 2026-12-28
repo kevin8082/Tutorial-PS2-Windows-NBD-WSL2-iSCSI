@@ -30,6 +30,6 @@ Validated on real hardware (**PS2 Fat SCPH-50011 + Official Network Adapter + SA
 
 ## Credits & Transparency
 
-* **PFS2 HDD Manager** by [GDX-X](https://github.com/GDX-X/PFS-BatchKit-Manager/)
+* **[PFS2 HDD Manager](https://github.com/GDX-X/PFS2-HDD-Manager/)** by GDX-X
 * **OPL / RiptOPL NBD Server** by the PS2 Homebrew Community
 * *Full Disclosure:* AI assistance was used during the technical research, packet-alignment diagnosis, script automation, and bilingual documentation of this project, with all findings empirically tested and validated on physical PlayStation 2 hardware.
