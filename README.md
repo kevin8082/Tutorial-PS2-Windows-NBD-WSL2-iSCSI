@@ -2,7 +2,7 @@
 
 A clean, automated **WSL2 + NBD + iSCSI** bridge that allows **PFS2 HDD Manager** (and other Windows PS2 tools) to access your PlayStation 2 internal HDD over the network on **Windows 11** — **without disabling Secure Boot, enabling Test Signing, or installing unsigned drivers**.
 
-Validated on real hardware (**PS2 Fat SCPH-50011 + Official Network Adapter + SATA HDD**) across full **DVD5** and **DVD9 (`7.94 GiB` / `8.52 GB`)** transfers using a **64 KB IOP-aligned buffer architecture** to prevent network timeouts and buffer overflows.
+Validated on real hardware (**PS2 Fat SCPH-50011 + Official Network Adapter + SATA HDD**) across full **CD-ROM**, **DVD5**, and **DVD9 (7.93 GiB / 8.52 GB)** transfers using a **64 KB IOP-aligned buffer architecture** to prevent network timeouts and buffer overflows.
 
 ---
 
