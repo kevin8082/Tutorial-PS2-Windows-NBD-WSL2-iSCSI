@@ -12,8 +12,14 @@
 ---
 
 ## Architectural Concept: Why iSCSI as a Bridge?
-* **Native Protocol Translation:** Linux natively supports NBD at the kernel level (`nbd.ko`), while Windows 11 natively includes a Microsoft-signed block-level iSCSI Initiator (`MSiSCSI`).
-* **Zero Security Compromises:** Using WSL2 (`tgt`) as a local protocol translator exposes the PS2's NBD block device as a standard physical disk in Windows without unsigned drivers, Test Signing mode, or disabling Secure Boot.
+
+Connecting a PS2 NBD server directly to Windows 11 hits a fundamental platform gap: Windows has no built-in NBD client, and third-party Windows NBD drivers (`wnbd` / Dokan) require unsigned kernel drivers that force users to disable Secure Boot or enable Test Signing.
+
+Using **WSL2 + iSCSI** solves this cleanly by acting as a local, kernel-level protocol translator:
+
+* **Linux Side (WSL2):** Natively supports NBD at the kernel level (`nbd.ko`), mounting the PS2's network export as a standard Linux block device (`/dev/nbd0`) with zero driver signing restrictions.
+* **Translation Layer (`tgt`):** Exposes `/dev/nbd0` over the local loopback network as an **iSCSI** block target (`--bsoflags="sync"`).
+* **Windows Side (`MSiSCSI`):** Windows 11 natively includes a Microsoft-signed, block-level iSCSI Initiator that mounts the target as a standard physical drive — giving **PFS2 HDD Manager** full raw APA/PFS access while keeping Secure Boot enabled and leaving the Windows Registry untouched.
 
 ---
 
