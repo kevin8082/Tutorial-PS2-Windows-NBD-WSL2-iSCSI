@@ -132,20 +132,20 @@ while true; do
             echo ""
             echo "[1/4] Carregando modulo NBD e conectando em $IP..."
             sudo modprobe nbd max_part=8 2>/dev/null
-			sudo sysctl -w net.ipv4.tcp_wmem="4096 65536 131072" >/dev/null
-			sudo sysctl -w net.ipv4.tcp_rmem="4096 65536 131072" >/dev/null
-			sudo nbd-client -b 4096 "$IP" 10809 /dev/nbd0
-			echo 64 | sudo tee /sys/block/nbd0/queue/max_sectors_kb >/dev/null
-			echo none | sudo tee /sys/block/nbd0/queue/scheduler >/dev/null 2>&1
+            sudo sysctl -w net.ipv4.tcp_wmem="4096 65536 131072" >/dev/null
+            sudo sysctl -w net.ipv4.tcp_rmem="4096 65536 131072" >/dev/null
+            sudo nbd-client -b 4096 "$IP" 10809 /dev/nbd0
+            echo 64 | sudo tee /sys/block/nbd0/queue/max_sectors_kb >/dev/null
+            echo none | sudo tee /sys/block/nbd0/queue/scheduler >/dev/null 2>&1
 
             echo "[2/4] Exportando dispositivo de bloco via iSCSI do Linux (modo sync)..."
             sudo service tgt start
             sudo tgtadm --lld iscsi --op new --mode target --tid 1 -T "$TARGET"
             sudo tgtadm --lld iscsi --op new --mode logicalunit --tid 1 --lun 1 -b /dev/nbd0 --bsoflags="sync"
-			sudo tgtadm --lld iscsi --op update --mode target --tid 1 --name MaxRecvDataSegmentLength --value 65536
-			sudo tgtadm --lld iscsi --op update --mode target --tid 1 --name MaxXmitDataSegmentLength --value 65536
-			sudo tgtadm --lld iscsi --op update --mode target --tid 1 --name FirstBurstLength --value 65536
-			sudo tgtadm --lld iscsi --op update --mode target --tid 1 --name MaxBurstLength --value 65536	
+            sudo tgtadm --lld iscsi --op update --mode target --tid 1 --name MaxRecvDataSegmentLength --value 65536
+            sudo tgtadm --lld iscsi --op update --mode target --tid 1 --name MaxXmitDataSegmentLength --value 65536
+            sudo tgtadm --lld iscsi --op update --mode target --tid 1 --name FirstBurstLength --value 65536
+            sudo tgtadm --lld iscsi --op update --mode target --tid 1 --name MaxBurstLength --value 65536   
             sudo tgtadm --lld iscsi --op bind --mode target --tid 1 -I ALL
 
             echo "[3/4] Conectando automaticamente ao Iniciador iSCSI do Windows..."
