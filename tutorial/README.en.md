@@ -50,7 +50,7 @@ By default, Microsoft's standard WSL2 kernel does not include the `nbd` kernel m
    ```
 4. Compile the kernel and install the `nbd.ko` module:
    ```bash
-   make -j\$(nproc)
+   make -j$(nproc)
    sudo make modules_install
    ```
 5. Copy the compiled `bzImage` to your Windows user folder (replace `<YourWindowsUser>` with your Windows username):
@@ -90,11 +90,11 @@ Paste the following script (configured with **64 KB PS2 IOP alignment**, **synch
 ```bash
 #!/bin/bash
 
-CONFIG_FILE="\$HOME/.ps2_nbd_config"
+CONFIG_FILE="$HOME/.ps2_nbd_config"
 TARGET_IQN="iqn.2026-12.local.ps2:hdd"
 
 # Load saved PS2 IP or prompt on first run
-if [ -f "\$CONFIG_FILE" ]; then
+if [ -f "$CONFIG_FILE" ]; then
     PS2_IP=$(cat "$CONFIG_FILE")
 else
     read -p "Enter your PS2 IP address (e.g., 192.168.100.6): " PS2_IP
@@ -104,7 +104,7 @@ fi
 disconnect_session() {
     echo ""
     echo "[1/3] Disconnecting Windows iSCSI session..."
-    powershell.exe -NoProfile -Command "Get-IscsiTarget | Where-Object { \$_.NodeAddress -eq '\$TARGET_IQN' } | Disconnect-IscsiTarget -Confirm:\$false" 2>/dev/null
+    powershell.exe -NoProfile -Command "Get-IscsiTarget | Where-Object { $_.NodeAddress -eq '$TARGET_IQN' } | Disconnect-IscsiTarget -Confirm:$false" 2>/dev/null
 
     echo "[2/3] Stopping Linux iSCSI target and detaching NBD..."
     sudo tgtadm --lld iscsi --op delete --mode target --tid 1 2>/dev/null
@@ -119,11 +119,11 @@ disconnect_session() {
 
 connect_ps2() {
     echo ""
-    echo "[1/4] Loading NBD module and connecting to \$PS2_IP (4 KB aligned)..."
+    echo "[1/4] Loading NBD module and connecting to $PS2_IP (4 KB aligned)..."
     sudo modprobe nbd max_part=8
     sudo sysctl -w net.ipv4.tcp_wmem="4096 65536 131072" >/dev/null
     sudo sysctl -w net.ipv4.tcp_rmem="4096 65536 131072" >/dev/null
-    sudo nbd-client -b 4096 "\$PS2_IP" 10809 /dev/nbd0 || { echo "Failed to connect to PS2 NBD server."; return 1; }
+    sudo nbd-client -b 4096 "$PS2_IP" 10809 /dev/nbd0 || { echo "Failed to connect to PS2 NBD server."; return 1; }
 
     # Lock block queue to 64 KB to match PS2 IOP hardware DMA buffer
     echo 64 | sudo tee /sys/block/nbd0/queue/max_sectors_kb >/dev/null
@@ -132,7 +132,7 @@ connect_ps2() {
     echo "[2/4] Exporting block device via Linux iSCSI (sync + 64 KB cap)..."
     sudo service tgt start >/dev/null 2>&1
     sudo tgtadm --lld iscsi --op delete --mode target --tid 1 2>/dev/null
-    sudo tgtadm --lld iscsi --op new --mode target --tid 1 -T "\$TARGET_IQN"
+    sudo tgtadm --lld iscsi --op new --mode target --tid 1 -T "$TARGET_IQN"
     sudo tgtadm --lld iscsi --op new --mode logicalunit --tid 1 --lun 1 -b /dev/nbd0 --bsoflags="sync"
     sudo tgtadm --lld iscsi --op update --mode target --tid 1 --name MaxRecvDataSegmentLength --value 65536
     sudo tgtadm --lld iscsi --op update --mode target --tid 1 --name MaxXmitDataSegmentLength --value 65536
@@ -141,11 +141,11 @@ connect_ps2() {
     sudo tgtadm --lld iscsi --op bind --mode target --tid 1 -I ALL
 
     echo "[3/4] Connecting automatically to Windows iSCSI Initiator..."
-    WSL_IP=\$(hostname -I | awk '{print \$1}')
+    WSL_IP=$(hostname -I | awk '{print $1}')
     powershell.exe -NoProfile -Command "
-        New-IscsiTargetPortal -TargetPortalAddress '\$WSL_IP' -ErrorAction SilentlyContinue | Out-Null
-        Update-IscsiTargetPortal -TargetPortalAddress '\$WSL_IP' -ErrorAction SilentlyContinue | Out-Null
-        Connect-IscsiTarget -NodeAddress '$TARGET_IQN' -TargetPortalAddress '$WSL_IP' -IsPersistent \$false | Out-Null
+        New-IscsiTargetPortal -TargetPortalAddress '$WSL_IP' -ErrorAction SilentlyContinue | Out-Null
+        Update-IscsiTargetPortal -TargetPortalAddress '$WSL_IP' -ErrorAction SilentlyContinue | Out-Null
+        Connect-IscsiTarget -NodeAddress '$TARGET_IQN' -TargetPortalAddress '$WSL_IP' -IsPersistent $false | Out-Null
     "
 
     echo ""
@@ -161,14 +161,14 @@ while true; do
     echo "=========================================="
     echo "   PS2 NBD -> iSCSI MANAGER (AUTO)"
     echo "=========================================="
-    echo "1) Connect PS2 (\$PS2_IP)"
+    echo "1) Connect PS2 ($PS2_IP)"
     echo "2) Change saved PS2 IP & Connect"
     echo "3) Disconnect / clean up session"
     echo "0) Exit"
     echo "------------------------------------------"
     read -p "Select an option: " OPTION
 
-    case \$OPTION in
+    case $OPTION in
         1) connect_ps2 ;;
         2)
             read -p "Enter new PS2 IP address: " PS2_IP
