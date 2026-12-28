@@ -13,7 +13,7 @@ Native Windows NBD clients rely on unsigned kernel drivers that require disablin
 
 * **Full Secure Boot & Windows 11 compatibility** (100% signed Microsoft drivers).
 * **True hardware-synced progress reporting** (`--bsoflags="sync"`), preventing Linux Dirty Page Cache from reporting false transfer speeds.
-* **64 KB PS2 IOP buffer alignment** across all 4 network/storage layers (`TCP` → `NBD` → `Block Queue` → `iSCSI`), preventing IOP buffer saturation and timeouts even on full **DVD9 (`7.94 GiB`)** images.
+* - **PS2 IOP half-buffer tuning (`32 KB` / `X/2`):** Caps NBD block requests (`max_sectors_kb=32`) to half of the PS2 IOP's `64 KB` DMA buffer alongside `64 KB` TCP/iSCSI segments, maximizing stability for HDD management, cover art, saves, and small-to-medium game transfers *(note: for large `DVD5`/`DVD9` ISOs over ~2.5 GB, **HDL Game Installer** is recommended due to PS2 IOP hardware limits — see [docs/TECHNICAL_NOTES.md](../docs/TECHNICAL_NOTES.md))*.
 
 ---
 
@@ -80,7 +80,7 @@ wsl --shutdown
 Run this block once inside **Ubuntu (WSL2)** to create `~/ps2.sh`. It features:
 * **First-time IP setup:** Prompts for your PS2 IP on the first run and saves it to `~/.ps2_ip` for future 1-key connections.
 * **`--bsoflags="sync"`:** Enforces write-through synchronization so **PFS2 HDD Manager 2.0.0** displays accurate transfer speeds/progress and prevents APA partition corruption.
-* **64 KB PS2 IOP buffer alignment:** Caps TCP (`128 KB`), NBD block requests (`-b 4096` / `max_sectors_kb=64`), and iSCSI segments (`65536`) to match the PS2 IOP's native DMA buffer and prevent network timeouts on large DVD9 games.
+* **PS2 IOP half-buffer tuning (`32 KB` / `X/2`):** Caps TCP (`128 KB`), NBD block requests (`-b 4096` / `max_sectors_kb=32`), and iSCSI segments (`65536`) to half of the PS2 IOP's native `64 KB` buffer, preventing immediate saturation during HDD management and smaller transfers.
 * **Language-independent Windows iSCSI automation:** Automatically connects and disconnects via native Windows PowerShell cmdlets (`Connect-IscsiTarget -IsPersistent:$false` / `Disconnect-IscsiTarget`), avoiding persistent favorite targets stuck in *"Reconnecting..."*.
 
 ```bash
