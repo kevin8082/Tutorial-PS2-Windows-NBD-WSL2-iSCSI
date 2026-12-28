@@ -6,6 +6,8 @@
 * **PS2 Server:** RiptOPL NBD Server over `100BASE-TX` Fast Ethernet
 * **Host:** Windows 11 (Secure Boot Enabled) + WSL2 Custom Kernel (`CONFIG_BLK_DEV_NBD=y`) + `tgt` iSCSI (`--bsoflags="sync"`)
 * **Client Software:** PFS2 HDD Manager `v2.0.0`
+* **Validated Media & Titles:** **CD-ROM** (*Oni*, `SLUS_200.64`), **DVD5** (*Rygar: The Legendary Adventure*, `SLUS_204.71`), and **DVD9** (*God of War*, `SCUS_973.99` — `7.93 GiB`) — all transferred over NBD/iSCSI and booted directly on real PS2 hardware.
+
 
 ---
 
