@@ -19,199 +19,185 @@ Native Windows NBD clients rely on unsigned kernel drivers that require disablin
 
 ## Prerequisites
 
-1. **PlayStation 2 (Fat)** with an internal HDD/SSD and an official Network Adapter (or compatible NBD-capable setup) running **OPL** or **RiptOPL** with the **NBD Server** started.
-2. **Windows 11** with **WSL2** installed (Ubuntu recommended).
-3. **Ethernet connection** (direct PC-to-PS2 crossover/straight cable or wired router/switch; Wi-Fi is not recommended for sustained writes).
+1. Hardware Virtualization (`Intel VT-x` / `AMD-V` / `SVM Mode`) must be enabled in your motherboard BIOS for WSL2 to work.
+2. **PlayStation 2 (Fat)** with an internal HDD/SSD and an official Network Adapter (or compatible NBD-capable setup) running **OPL** or **RiptOPL** with the **NBD Server** started.
+3. **Ethernet connection** (direct PC-to-PS2 crossover/straight cable or wired router/switch).
 4. **PFS2 HDD Manager** (`v2.0.0` or newer).
 
 ---
 
-## Step 1: Compile a Custom WSL2 Kernel with NBD Support
+### Part 1 — One-Time Setup (Install WSL2 + Compile Custom Kernel with NBD Support)
 
-By default, Microsoft's standard WSL2 kernel does not include the `nbd` kernel module (`CONFIG_BLK_DEV_NBD`). You only need to compile it once:
-
-1. Open your **Ubuntu (WSL2)** terminal and install the build dependencies:
-   ```bash
-   sudo apt update
-   sudo apt install -y build-essential flex bison libssl-dev libelf-dev bc dwarves cpio python3 git tgt nbd-client
-   ```
-2. Clone the official Microsoft WSL2 Linux Kernel source matching your current kernel version (`uname -r`):
-   ```bash
-   cd ~
-   git clone --depth=1 -b linux-msft-wsl-6.6.y https://github.com/microsoft/WSL2-Linux-Kernel.git ~/wsl-kernel
-   cd ~/wsl-kernel
-   cp Microsoft/config-wsl .config
-
-   ```
-3. Enable `CONFIG_BLK_DEV_NBD=m` in `.config`:
-   ```bash
-   scripts/config --module BLK_DEV_NBD
-   make olddefconfig
-   ```
-4. Compile the kernel and install the `nbd.ko` module:
-   ```bash
-   make -j$(nproc)
-   sudo make modules_install
-   ```
-5. Copy the compiled `bzImage` to your Windows user folder (replace `<YourWindowsUser>` with your Windows username):
-   ```bash
-   cp arch/x86/boot/bzImage /mnt/c/Users/<YourWindowsUser>/bzImage-wsl2-nbd
-   ```
-6. Create or edit `C:\Users\<YourWindowsUser>\.wslconfig` on Windows to point WSL2 to your custom kernel:
-   ```ini
-   [wsl2]
-   kernel=C:\\Users\\<YourWindowsUser>\\bzImage-wsl2-nbd
-   ```
-7. Restart WSL2 from Windows PowerShell/CMD (`wsl --shutdown`) and verify that `sudo modprobe nbd` loads cleanly with no errors.
-
----
-
-## Step 2: Enable the Windows iSCSI Initiator Service
-
-Open **PowerShell as Administrator** on Windows 11 and run:
-
+**1. In Windows PowerShell (as Administrator):**
+Install Ubuntu on WSL2 (skip if already installed):
 ```powershell
-Set-Service -Name MSiSCSI -StartupType Automatic
-Start-Service -Name MSiSCSI
+wsl --install -d Ubuntu
 ```
+*(Create your Linux username and password when the Ubuntu window opens).*
+
+**2. Inside the Ubuntu (WSL2) terminal:**
+Install all required build and iSCSI packages (including `cpio`, `nbd-client`, and `tgt`):
+```bash
+sudo apt update && sudo apt install -y build-essential flex bison libssl-dev libelf-dev bc dwarves python3 git cpio nbd-client tgt
+```
+
+Clone Microsoft's official WSL2 kernel source:
+```bash
+git clone --depth=1 -b linux-msft-wsl-6.6.y https://github.com/microsoft/WSL2-Linux-Kernel.git ~/wsl-kernel
+cd ~/wsl-kernel
+```
+
+Enable **NBD (`CONFIG_BLK_DEV_NBD=y`)** and disable `DEBUG_INFO_BTF` (prevents GCC 14+ build errors):
+```bash
+cp Microsoft/config-wsl .config
+./scripts/config --set-val CONFIG_BLK_DEV_NBD y
+./scripts/config --disable CONFIG_DEBUG_INFO_BTF
+make olddefconfig
+```
+
+Compile the kernel and copy `bzImage` to Windows `C:\wsl-kernel\`:
+```bash
+make -j$(nproc) HOSTCFLAGS="-Wno-error" KCFLAGS="-Wno-error"
+mkdir -p /mnt/c/wsl-kernel
+cp arch/x86/boot/bzImage /mnt/c/wsl-kernel/bzImage-nbd
+```
+
+**3. Back in Windows PowerShell (outside Ubuntu):**
+Point WSL2 to your custom kernel and restart WSL:
+```powershell
+@"
+[wsl2]
+kernel=C:\\wsl-kernel\\bzImage-nbd
+"@ | Out-File -FilePath "$env:USERPROFILE\.wslconfig" -Encoding ascii
+wsl --shutdown
+```
+*(Wait 5 seconds and reopen Ubuntu from the Start Menu).*
 
 ---
 
-## Step 3: Install the Automated Linux Bridge Script (`~/ps2.sh`)
+### Part 2 — Create the Fully Automated Interactive Script (`~/ps2.sh`)
 
-Inside your **Ubuntu (WSL2)** terminal, create `~/ps2.sh`:
-
-```bash
-nano ~/ps2.sh
-```
-
-Paste the following script (configured with **64 KB PS2 IOP alignment**, **synchronous writes**, and **clean session teardown**):
+Run this block once inside **Ubuntu (WSL2)** to create `~/ps2.sh`. It features:
+* **First-time IP setup:** Prompts for your PS2 IP on the first run and saves it to `~/.ps2_ip` for future 1-key connections.
+* **`--bsoflags="sync"`:** Enforces write-through synchronization so **PFS2 HDD Manager 2.0.0** displays accurate transfer speeds/progress and prevents APA partition corruption.
+* **Language-independent Windows iSCSI automation:** Automatically connects and disconnects via native Windows PowerShell cmdlets (`Connect-IscsiTarget -IsPersistent:$false` / `Disconnect-IscsiTarget`), avoiding persistent favorite targets stuck in *"Reconnecting..."*.
 
 ```bash
+cat << 'EOF' > ~/ps2.sh
 #!/bin/bash
+CONFIG_FILE="$HOME/.ps2_ip"
+TARGET="iqn.2026-12.ps2:hdd"
 
-CONFIG_FILE="$HOME/.ps2_nbd_config"
-TARGET_IQN="iqn.2026-12.local.ps2:hdd"
-
-# Load saved PS2 IP or prompt on first run
-if [ -f "$CONFIG_FILE" ]; then
-    PS2_IP=$(cat "$CONFIG_FILE")
-else
-    read -p "Enter your PS2 IP address (e.g., 192.168.100.6): " PS2_IP
-    echo "$PS2_IP" > "$CONFIG_FILE"
+if [ ! -f "$CONFIG_FILE" ]; then
+    clear
+    echo "=========================================="
+    echo "       FIRST-TIME SETUP - PS2 IP          "
+    echo "=========================================="
+    read -p "Enter your PS2 IP address (e.g. 192.168.100.6): " SAVED_IP
+    echo "$SAVED_IP" > "$CONFIG_FILE"
 fi
 
-disconnect_session() {
-    echo ""
-    echo "[1/3] Disconnecting Windows iSCSI session..."
-    powershell.exe -NoProfile -Command "Get-IscsiTarget | Where-Object { $_.NodeAddress -eq '$TARGET_IQN' } | Disconnect-IscsiTarget -Confirm:$false" 2>/dev/null
+DEFAULT_IP=$(cat "$CONFIG_FILE")
 
-    echo "[2/3] Stopping Linux iSCSI target and detaching NBD..."
-    sudo tgtadm --lld iscsi --op delete --mode target --tid 1 2>/dev/null
-    sudo nbd-client -d /dev/nbd0 2>/dev/null
-
-    echo "[3/3] Restoring default WSL2 TCP buffer settings..."
-    sudo sysctl -w net.ipv4.tcp_wmem="4096 16384 4194304" >/dev/null 2>&1
-    sudo sysctl -w net.ipv4.tcp_rmem="4096 131072 6291456" >/dev/null 2>&1
-
-    echo "Session cleanly disconnected!"
-}
-
-connect_ps2() {
-    echo ""
-    echo "[1/4] Loading NBD module and connecting to $PS2_IP (4 KB aligned)..."
-    sudo modprobe nbd max_part=8
-    sudo sysctl -w net.ipv4.tcp_wmem="4096 65536 131072" >/dev/null
-    sudo sysctl -w net.ipv4.tcp_rmem="4096 65536 131072" >/dev/null
-    sudo nbd-client -b 4096 "$PS2_IP" 10809 /dev/nbd0 || { echo "Failed to connect to PS2 NBD server."; return 1; }
-
-    # Lock block queue to 64 KB to match PS2 IOP hardware DMA buffer
-    echo 64 | sudo tee /sys/block/nbd0/queue/max_sectors_kb >/dev/null
-    echo none | sudo tee /sys/block/nbd0/queue/scheduler >/dev/null
-
-    echo "[2/4] Exporting block device via Linux iSCSI (sync + 64 KB cap)..."
-    sudo service tgt start >/dev/null 2>&1
-    sudo tgtadm --lld iscsi --op delete --mode target --tid 1 2>/dev/null
-    sudo tgtadm --lld iscsi --op new --mode target --tid 1 -T "$TARGET_IQN"
-    sudo tgtadm --lld iscsi --op new --mode logicalunit --tid 1 --lun 1 -b /dev/nbd0 --bsoflags="sync"
-    sudo tgtadm --lld iscsi --op update --mode target --tid 1 --name MaxRecvDataSegmentLength --value 65536
-    sudo tgtadm --lld iscsi --op update --mode target --tid 1 --name MaxXmitDataSegmentLength --value 65536
-    sudo tgtadm --lld iscsi --op update --mode target --tid 1 --name MaxBurstLength --value 65536
-    sudo tgtadm --lld iscsi --op update --mode target --tid 1 --name FirstBurstLength --value 65536
-    sudo tgtadm --lld iscsi --op bind --mode target --tid 1 -I ALL
-
-    echo "[3/4] Connecting automatically to Windows iSCSI Initiator..."
-    WSL_IP=$(hostname -I | awk '{print $1}')
-    powershell.exe -NoProfile -Command "
-        New-IscsiTargetPortal -TargetPortalAddress '$WSL_IP' -ErrorAction SilentlyContinue | Out-Null
-        Update-IscsiTargetPortal -TargetPortalAddress '$WSL_IP' -ErrorAction SilentlyContinue | Out-Null
-        Connect-IscsiTarget -NodeAddress '$TARGET_IQN' -TargetPortalAddress '$WSL_IP' -IsPersistent $false | Out-Null
-    "
-
-    echo ""
-    echo ">>> CONNECTED! You can now open PFS2 HDD Manager."
-    echo ">>> REMINDER: Close PFS2 HDD Manager before disconnecting."
-    echo ""
-    read -p "Press [ENTER] here when you are ready to DISCONNECT..."
-    disconnect_session
+disconnect_windows() {
+    echo "Disconnecting iSCSI target on Windows..."
+    /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -Command "Disconnect-IscsiTarget -NodeAddress '$TARGET' -Confirm:\$false -ErrorAction SilentlyContinue; Remove-IscsiTargetPortal -TargetPortalAddress 127.0.0.1 -Confirm:\$false -ErrorAction SilentlyContinue"
 }
 
 while true; do
     clear
     echo "=========================================="
-    echo "   PS2 NBD -> iSCSI MANAGER (AUTO)"
+    echo "     PS2 NBD -> iSCSI MANAGER (AUTO)      "
     echo "=========================================="
-    echo "1) Connect PS2 ($PS2_IP)"
+    echo "1) Connect PS2 ($DEFAULT_IP)"
     echo "2) Change saved PS2 IP & Connect"
     echo "3) Disconnect / clean up session"
     echo "0) Exit"
     echo "------------------------------------------"
     read -p "Select an option: " OPTION
 
-    case $OPTION in
-        1) connect_ps2 ;;
-        2)
-            read -p "Enter new PS2 IP address: " PS2_IP
-            echo "$PS2_IP" > "$CONFIG_FILE"
-            connect_ps2
+    case "$OPTION" in
+        1|2)
+            if [ "$OPTION" == "2" ]; then
+                read -p "Enter new PS2 IP address: " IP
+                echo "$IP" > "$CONFIG_FILE"
+                DEFAULT_IP="$IP"
+            else
+                IP="$DEFAULT_IP"
+            fi
+
+            echo ""
+            echo "[1/4] Loading NBD module and connecting to $IP..."
+            sudo modprobe nbd max_part=8 2>/dev/null
+            sudo nbd-client "$IP" 10809 /dev/nbd0
+
+            echo "[2/4] Exporting block device via Linux iSCSI (sync mode)..."
+            sudo service tgt start
+            sudo tgtadm --lld iscsi --op new --mode target --tid 1 -T "$TARGET"
+            sudo tgtadm --lld iscsi --op new --mode logicalunit --tid 1 --lun 1 -b /dev/nbd0 --bsoflags="sync"
+            sudo tgtadm --lld iscsi --op bind --mode target --tid 1 -I ALL
+
+            echo "[3/4] Connecting automatically to Windows iSCSI Initiator..."
+            /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -Command "New-IscsiTargetPortal -TargetPortalAddress 127.0.0.1 -ErrorAction SilentlyContinue | Out-Null; Connect-IscsiTarget -NodeAddress '$TARGET' -IsPersistent:\$false -ErrorAction SilentlyContinue | Out-Null"
+
+            echo ""
+            echo ">>> CONNECTED! You can now open PFS2 HDD Manager 2.0.0."
+            echo ">>> REMINDER: Close PFS2 HDD Manager before disconnecting."
+            echo ""
+            read -p "Press [ENTER] here when you are ready to DISCONNECT..."
+
+            echo ""
+            echo "[4/4] Safely disconnecting Windows, iSCSI, and NBD..."
+            disconnect_windows
+            sudo tgtadm --lld iscsi --op delete --force --mode target --tid 1
+            sudo nbd-client -d /dev/nbd0
+            echo ">>> SAFELY DISCONNECTED! You can now close the NBD Server on PS2."
+            read -p "Press [ENTER] to return to menu..."
             ;;
-        3) disconnect_session; read -p "Press [ENTER] to continue..." ;;
-        0) disconnect_session; exit 0 ;;
-        *) echo "Invalid option." ; sleep 1 ;;
+        3)
+            echo ""
+            echo "Cleaning up Windows, iSCSI, and NBD sessions..."
+            disconnect_windows
+            sudo tgtadm --lld iscsi --op delete --force --mode target --tid 1 2>/dev/null
+            sudo nbd-client -d /dev/nbd0 2>/dev/null
+            echo ">>> Cleanup complete!"
+            read -p "Press [ENTER] to return to menu..."
+            ;;
+        0)
+            echo "Exiting..."
+            exit 0
+            ;;
+        *)
+            echo "Invalid option!"
+            sleep 1
+            ;;
     esac
 done
-```
+EOF
 
-Save (`Ctrl+O`, `Enter`, `Ctrl+X`) and make it executable:
-
-```bash
 chmod +x ~/ps2.sh
 ```
 
 ---
 
-## Step 4: Create the One-Click Windows Launcher (`PS2_HDD.bat`)
+### Part 3 — One-Click Windows Desktop Shortcut (`PS2_HDD.bat`)
 
-Create a shortcut batch file on your Windows Desktop named **`PS2_HDD.bat`** with the following content:
+*(Prerequisite: Open **iSCSI Initiator** (`iscsicpl.exe`) once on Windows and click **Yes** if prompted to start the Microsoft iSCSI service).*
 
+Create a file named **`PS2_HDD.bat`** on your Windows Desktop with the following content (auto-elevates to Administrator for Windows iSCSI):
 ```bat
 @echo off
-title PS2 NBD -> iSCSI Manager
-:: Auto-elevate to Administrator (required for Windows iSCSI Initiator)
 net session >nul 2>&1
-if %errorlevel% neq 0 (
+if %errorLevel% neq 0 (
     powershell -Command "Start-Process '%~f0' -Verb RunAs"
     exit /b
 )
-
-wsl -e bash -c "~/ps2.sh"
+title PS2 NBD - iSCSI Manager
+wsl.exe -d Ubuntu bash -c "~/ps2.sh"
 ```
 
----
-
-## Daily Usage Workflow
-
-1. **On your PS2:** Launch **OPL** or **RiptOPL** and start the **NBD Server** (note the IP shown on screen).
-2. **On Windows 11:** Double-click **`PS2_HDD.bat`** and press **`1`** to connect.
-3. **Open PFS2 HDD Manager** as Administrator — your PS2 internal HDD will appear automatically.
-4. **When finished:** Close **PFS2 HDD Manager** first, then press **`Enter`** in the `PS2_HDD.bat` window to cleanly unmount the iSCSI target and detach NBD before turning off your PS2.
+### Daily Workflow
+1. On PS2 (**OPL / RiptOPL**): Enable **HDD Write Operations = On**, then start **NBD Server**.
+2. Double-click **`PS2_HDD.bat`** on your Windows Desktop and press **`1`** + **`Enter`**.
+3. Open **PFS2 HDD Manager 2.0.0** (if Windows Disk Management asks to initialize the disk, click **Cancel**).
+4. When finished, close **PFS2 HDD Manager 2.0.0**, press **`Enter`** inside the terminal window to safely flush and disconnect everything, and exit the NBD Server on PS2.
