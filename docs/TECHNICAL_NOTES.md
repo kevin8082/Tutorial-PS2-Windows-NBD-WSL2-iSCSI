@@ -27,7 +27,7 @@ Using **WSL2 + iSCSI** solves this cleanly by acting as a local, kernel-level pr
 
 During initial stress tests with full-sized **DVD9 (`7.94 GiB` / `8.52 GB`)** images, unthrottled Linux TCP windows (`4–6 MB`) and default `1 KB` NBD block sizes caused severe buffer saturation on the PS2's `33.8 MHz` I/O Processor (`IOP`), leading to TCP retransmissions and Windows `0000045d` (`ERROR_IO_DEVICE`) timeouts around `28%–36%` progress (~2.2–2.9 GiB written).
 
-### The 4-Layer 32 KB Alignment Solution
+### The 4-Layer 64 KB Alignment Solution
 Aligning all four layers of the Linux/iSCSI tunnel to match the PS2 IOP's native `64 KB` (`128 × 512-byte` sectors) DMA buffer eliminated timeouts completely and increased sustained throughput by **~18.8%**:
 
 1. **Linux TCP Buffers (`sysctl`):** Capped `tcp_wmem` and `tcp_rmem` at `128 KB` (`4096 65536 131072`) — allowing one `64 KB` packet in flight and one `64 KB` packet queued without flooding the PS2's limited RAM.
