@@ -38,9 +38,10 @@ By default, Microsoft's standard WSL2 kernel does not include the `nbd` kernel m
 2. Clone the official Microsoft WSL2 Linux Kernel source matching your current kernel version (`uname -r`):
    ```bash
    cd ~
-   git clone --depth=1 -b linux-msft-wsl-\$(uname -r | cut -d'-' -f1) https://github.com
-   cd WSL2-Linux-Kernel
+   git clone --depth=1 -b linux-msft-wsl-6.6.y https://github.com/microsoft/WSL2-Linux-Kernel.git ~/wsl-kernel
+   cd ~/wsl-kernel
    cp Microsoft/config-wsl .config
+
    ```
 3. Enable `CONFIG_BLK_DEV_NBD=m` in `.config`:
    ```bash
@@ -94,10 +95,10 @@ TARGET_IQN="iqn.2026-12.local.ps2:hdd"
 
 # Load saved PS2 IP or prompt on first run
 if [ -f "\$CONFIG_FILE" ]; then
-    PS2_IP=(cat "CONFIG_FILE")
+    PS2_IP=$(cat "$CONFIG_FILE")
 else
     read -p "Enter your PS2 IP address (e.g., 192.168.100.6): " PS2_IP
-    echo "\(PS2_IP" > "\)CONFIG_FILE"
+    echo "$PS2_IP" > "$CONFIG_FILE"
 fi
 
 disconnect_session() {
@@ -144,7 +145,7 @@ connect_ps2() {
     powershell.exe -NoProfile -Command "
         New-IscsiTargetPortal -TargetPortalAddress '\$WSL_IP' -ErrorAction SilentlyContinue | Out-Null
         Update-IscsiTargetPortal -TargetPortalAddress '\$WSL_IP' -ErrorAction SilentlyContinue | Out-Null
-        Connect-IscsiTarget -NodeAddress '\(TARGET_IQN' -TargetPortalAddress '\)WSL_IP' -IsPersistent \$false | Out-Null
+        Connect-IscsiTarget -NodeAddress '$TARGET_IQN' -TargetPortalAddress '$WSL_IP' -IsPersistent \$false | Out-Null
     "
 
     echo ""
@@ -171,7 +172,7 @@ while true; do
         1) connect_ps2 ;;
         2)
             read -p "Enter new PS2 IP address: " PS2_IP
-            echo "\(PS2_IP" > "\)CONFIG_FILE"
+            echo "$PS2_IP" > "$CONFIG_FILE"
             connect_ps2
             ;;
         3) disconnect_session; read -p "Press [ENTER] to continue..." ;;
