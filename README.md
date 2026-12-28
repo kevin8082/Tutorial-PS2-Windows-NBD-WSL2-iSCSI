@@ -21,8 +21,6 @@ Validated on real hardware (**PS2 Fat SCPH-50011 + Official Network Adapter + SA
 
 ## When Should I Use This?
 
-## When Should I Use This?
-
 | Use Case | Recommended Method |
 | :--- | :--- |
 | **Initial bulk setup** (copying an entire library of 50+ games at once) | Connect the SATA HDD directly to your PC via SATA/USB adapter |
