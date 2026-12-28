@@ -15,7 +15,7 @@ Validated on real hardware (**PS2 Fat SCPH-50011 + Official Network Adapter + SA
 
 ## Technical Findings & Benchmarks
 
-* 📊 **Technical Notes & DVD9 Benchmarks (`docs/TECHNICAL_NOTES.md`)** — Engineering analysis of the PS2 IOP 64 KB buffer bottleneck, 32 KB (`X/2`) half-buffer tuning, full **God of War 1 (DVD9)** benchmark, and **IOP Part 2: Electric Boogaloo — Buffer Issues** (**God of War II** `64 KB` vs. `32 KB` failure telemetry & annotated scripts).
+* 📊 **[Technical Notes & DVD9 Benchmarks (docs/TECHNICAL_NOTES.md)](docs/TECHNICAL_NOTES.md)** — Engineering analysis of the PS2 IOP 64 KB buffer bottleneck, 32 KB (`X/2`) half-buffer tuning, full **God of War 1 (DVD9)** benchmark, and **IOP Part 2: Electric Boogaloo — Buffer Issues** (**God of War II** `64 KB` vs. `32 KB` failure telemetry & annotated scripts).
 
 ---
 
