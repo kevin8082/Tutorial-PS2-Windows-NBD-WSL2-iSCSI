@@ -206,8 +206,12 @@ title PS2 NBD - iSCSI Manager
 wsl.exe -d Ubuntu bash -c "~/ps2.sh"
 ```
 
+---
+
 ### Daily Workflow
 1. On PS2 (**OPL / RiptOPL**): Enable **HDD Write Operations = On**, then start **NBD Server**.
 2. Double-click **`PS2_HDD.bat`** on your Windows Desktop and press **`1`** + **`Enter`**.
 3. Open **PFS2 HDD Manager 2.0.0** (if Windows Disk Management asks to initialize the disk, click **Cancel**).
 4. When finished, close **PFS2 HDD Manager 2.0.0**, press **`Enter`** inside the terminal window to safely flush and disconnect everything, and exit the NBD Server on PS2.
+
+---
