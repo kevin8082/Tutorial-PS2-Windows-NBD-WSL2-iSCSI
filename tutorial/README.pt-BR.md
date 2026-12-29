@@ -13,7 +13,7 @@ Clientes NBD nativos do Windows dependem de drivers de kernel não assinados que
 
 * **Compatibilidade total com Secure Boot e Windows 11** (drivers 100% assinados pela Microsoft).
 * **Relatório real de progresso sincronizado em hardware** (`--bsoflags="sync"`), impedindo que o cache de memória do Linux (Dirty Page Cache) informe velocidades falsas de transferência.
-* **Ajuste de meio-buffer do IOP do PS2 (`32 KB` / `X/2`):** Limita as requisições de bloco NBD (`max_sectors_kb=32`) à metade do buffer DMA de `64 KB` do IOP do PS2 junto com segmentos TCP/iSCSI de `64 KB`, maximizando a estabilidade para gerenciar o HD, capas, saves e jogos pequenos/médios *(nota: para ISOs grandes de `DVD5`/`DVD9` acima de ~2,5 GB, recomenda-se o **HDL Game Installer** devido às limitações físicas do IOP do PS2 — veja [docs/TECHNICAL_NOTES.md](../docs/TECHNICAL_NOTES.md))*.
+* **Alinhamento limpo de blocos para gerenciamento de HD e metadados:** Mantém o alinhamento padrão de blocos NBD/iSCSI junto com `--bsoflags="sync"`, garantindo leitura e gravação confiáveis para assets do OPL (capas, `.cfg`, cheats, temas), ícones 3D do Browser 2.0 nas partições, saves e jogos de PS1 (`POPS`) *(nota: para ISOs grandes de PS2 `DVD5`/`DVD9`, recomenda-se o **HDL Server / HDL Game Installer** a ~5 MB/s devido aos limites físicos do servidor NBD no IOP do PS2 — veja [docs/TECHNICAL_NOTES.md](../docs/TECHNICAL_NOTES.md))*.
 
 ---
 
@@ -80,7 +80,6 @@ wsl --shutdown
 Execute este bloco uma única vez dentro do **Ubuntu (WSL2)** para criar o arquivo `~/ps2.sh`. Ele conta com:
 * **Configuração inicial de IP:** Solicita o IP do seu PS2 na primeira execução e salva em `~/.ps2_ip` para conexões futuras com apenas uma tecla.
 * **`--bsoflags="sync"`:** Força a sincronização direta (write-through) para que o **PFS2 HDD Manager 2.0.0** exiba velocidades e progresso reais, além de evitar corrupção na partição APA.
-* **Ajuste de meio-buffer do IOP do PS2 (`32 KB` / `X/2`):** Limita o TCP (`128 KB`), requisições de bloco NBD (`-b 4096` / `max_sectors_kb=32`) e segmentos iSCSI (`65536`) à metade do buffer nativo de `64 KB` do IOP do PS2, evitando saturação imediata durante o gerenciamento do HD e transferências menores.
 * **Automação iSCSI no Windows independente de idioma:** Conecta e desconecta automaticamente via cmdlets nativos do PowerShell (`Connect-IscsiTarget -IsPersistent:$false` / `Disconnect-IscsiTarget`), evitando destinos favoritos persistentes presos em *"Reconectando..."*.
 
 ```bash
@@ -100,11 +99,9 @@ fi
 
 DEFAULT_IP=$(cat "$CONFIG_FILE")
 
-disconnect_session() {
-    echo "Desconectando destino iSCSI no Windows e restaurando configuracoes padrao do buffer TCP do WSL2..."
+disconnect_windows() {
+    echo "Desconectando destino iSCSI no Windows..."
     /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -Command "Disconnect-IscsiTarget -NodeAddress '$TARGET' -Confirm:\$false -ErrorAction SilentlyContinue; Remove-IscsiTargetPortal -TargetPortalAddress 127.0.0.1 -Confirm:\$false -ErrorAction SilentlyContinue"
-    sudo sysctl -w net.ipv4.tcp_wmem="4096 16384 4194304" >/dev/null 2>&1
-    sudo sysctl -w net.ipv4.tcp_rmem="4096 131072 6291456" >/dev/null 2>&1
 }
 
 while true; do
@@ -132,20 +129,12 @@ while true; do
             echo ""
             echo "[1/4] Carregando modulo NBD e conectando em $IP..."
             sudo modprobe nbd max_part=8 2>/dev/null
-            sudo sysctl -w net.ipv4.tcp_wmem="4096 65536 131072" >/dev/null
-            sudo sysctl -w net.ipv4.tcp_rmem="4096 65536 131072" >/dev/null
-            sudo nbd-client -b 4096 "$IP" 10809 /dev/nbd0
-            echo 32 | sudo tee /sys/block/nbd0/queue/max_sectors_kb >/dev/null
-            echo none | sudo tee /sys/block/nbd0/queue/scheduler >/dev/null 2>&1
+            sudo nbd-client "$IP" 10809 /dev/nbd0
 
             echo "[2/4] Exportando dispositivo de bloco via iSCSI do Linux (modo sync)..."
             sudo service tgt start
             sudo tgtadm --lld iscsi --op new --mode target --tid 1 -T "$TARGET"
             sudo tgtadm --lld iscsi --op new --mode logicalunit --tid 1 --lun 1 -b /dev/nbd0 --bsoflags="sync"
-            sudo tgtadm --lld iscsi --op update --mode target --tid 1 --name MaxRecvDataSegmentLength --value 65536
-            sudo tgtadm --lld iscsi --op update --mode target --tid 1 --name MaxXmitDataSegmentLength --value 65536
-            sudo tgtadm --lld iscsi --op update --mode target --tid 1 --name FirstBurstLength --value 65536
-            sudo tgtadm --lld iscsi --op update --mode target --tid 1 --name MaxBurstLength --value 65536   
             sudo tgtadm --lld iscsi --op bind --mode target --tid 1 -I ALL
 
             echo "[3/4] Conectando automaticamente ao Iniciador iSCSI do Windows..."
@@ -159,7 +148,7 @@ while true; do
 
             echo ""
             echo "[4/4] Desconectando Windows, iSCSI e NBD com seguranca..."
-            disconnect_session
+            disconnect_windows
             sudo tgtadm --lld iscsi --op delete --force --mode target --tid 1
             sudo nbd-client -d /dev/nbd0
             echo ">>> DESCONECTADO COM SEGURANCA! Voce ja pode fechar o NBD Server no PS2."
@@ -168,7 +157,7 @@ while true; do
         3)
             echo ""
             echo "Limpando sessoes do Windows, iSCSI e NBD..."
-            disconnect_session
+            disconnect_windows
             sudo tgtadm --lld iscsi --op delete --force --mode target --tid 1 2>/dev/null
             sudo nbd-client -d /dev/nbd0 2>/dev/null
             echo ">>> Limpeza concluida!"
