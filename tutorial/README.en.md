@@ -127,17 +127,26 @@ while true; do
             fi
 
             echo ""
-            echo "[1/4] Loading NBD module and connecting to $IP..."
+            echo "[1/5] Checking if PS2 NBD Server is reachable at $IP:10809..."
+            if ! timeout 3 bash -c "</dev/tcp/$IP/10809" 2>/dev/null; then
+                echo ""
+                echo "[ERROR] PS2 NBD Server not found at $IP:10809."
+                echo "Make sure the PS2 is powered on with the NBD Server running and try again."
+                read -p "Press [ENTER] to return to menu..."
+                continue
+            fi
+            
+            echo "[2/5] Loading NBD module and connecting to $IP..."
             sudo modprobe nbd max_part=8 2>/dev/null
             sudo nbd-client "$IP" 10809 /dev/nbd0
 
-            echo "[2/4] Exporting block device via Linux iSCSI (sync mode)..."
+            echo "[3/5] Exporting block device via Linux iSCSI (sync mode)..."
             sudo service tgt start
             sudo tgtadm --lld iscsi --op new --mode target --tid 1 -T "$TARGET"
             sudo tgtadm --lld iscsi --op new --mode logicalunit --tid 1 --lun 1 -b /dev/nbd0 --bsoflags="sync"
             sudo tgtadm --lld iscsi --op bind --mode target --tid 1 -I ALL
 
-            echo "[3/4] Connecting automatically to Windows iSCSI Initiator..."
+            echo "[4/5] Connecting automatically to Windows iSCSI Initiator..."
             /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -Command "New-IscsiTargetPortal -TargetPortalAddress 127.0.0.1 -ErrorAction SilentlyContinue | Out-Null; Connect-IscsiTarget -NodeAddress '$TARGET' -IsPersistent:\$false -ErrorAction SilentlyContinue | Out-Null"
 
             echo ""
@@ -147,7 +156,7 @@ while true; do
             read -p "Press [ENTER] here when you are ready to DISCONNECT..."
 
             echo ""
-            echo "[4/4] Safely disconnecting Windows, iSCSI, and NBD..."
+            echo "[5/5] Safely disconnecting Windows, iSCSI, and NBD..."
             disconnect_windows
             sudo tgtadm --lld iscsi --op delete --force --mode target --tid 1
             sudo nbd-client -d /dev/nbd0
