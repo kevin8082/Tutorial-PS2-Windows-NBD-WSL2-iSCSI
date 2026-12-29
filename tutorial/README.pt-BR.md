@@ -127,17 +127,26 @@ while true; do
             fi
 
             echo ""
-            echo "[1/4] Carregando modulo NBD e conectando em $IP..."
+            echo "[0/4] Verificando se o servidor NBD do PS2 responde em $IP:10809..."
+            if ! timeout 3 bash -c "</dev/tcp/$IP/10809" 2>/dev/null; then
+                echo ""
+                echo "[ERRO] Servidor NBD do PS2 nao encontrado em $IP:10809."
+                echo "Verifique se o PS2 esta ligado com o servidor NBD em execucao e tente novamente."
+                read -p "Pressione [ENTER] para voltar ao menu..."
+                continue
+            fi
+        
+            echo "[2/5] Carregando modulo NBD e conectando em $IP..."
             sudo modprobe nbd max_part=8 2>/dev/null
             sudo nbd-client "$IP" 10809 /dev/nbd0
 
-            echo "[2/4] Exportando dispositivo de bloco via iSCSI do Linux (modo sync)..."
+            echo "[3/5] Exportando dispositivo de bloco via iSCSI do Linux (modo sync)..."
             sudo service tgt start
             sudo tgtadm --lld iscsi --op new --mode target --tid 1 -T "$TARGET"
             sudo tgtadm --lld iscsi --op new --mode logicalunit --tid 1 --lun 1 -b /dev/nbd0 --bsoflags="sync"
             sudo tgtadm --lld iscsi --op bind --mode target --tid 1 -I ALL
 
-            echo "[3/4] Conectando automaticamente ao Iniciador iSCSI do Windows..."
+            echo "[4/5] Conectando automaticamente ao Iniciador iSCSI do Windows..."
             /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -Command "New-IscsiTargetPortal -TargetPortalAddress 127.0.0.1 -ErrorAction SilentlyContinue | Out-Null; Connect-IscsiTarget -NodeAddress '$TARGET' -IsPersistent:\$false -ErrorAction SilentlyContinue | Out-Null"
 
             echo ""
@@ -147,7 +156,7 @@ while true; do
             read -p "Pressione [ENTER] aqui quando estiver pronto para DESCONECTAR..."
 
             echo ""
-            echo "[4/4] Desconectando Windows, iSCSI e NBD com seguranca..."
+            echo "[5/5] Desconectando Windows, iSCSI e NBD com seguranca..."
             disconnect_windows
             sudo tgtadm --lld iscsi --op delete --force --mode target --tid 1
             sudo nbd-client -d /dev/nbd0
