@@ -74,5 +74,30 @@ While the 4-layer `64 KB` alignment carried ***God of War* (`SCUS_973.99`)** to 
 
 ## Practical Recommendation
 
-* **Initial Bulk Setup (Many Games):** Connect the SATA HDD directly to your PC via a SATA/USB adapter (`50–100+ MB/s`).
-* **Everyday Use (Adding 1–2 Games, PS1 Titles, Cover Art, Configs, or Saves):** Use this **NBD → WSL2 → iSCSI** bridge for zero hardware disassembly and 100% reliability across both DVD5 and DVD9 titles.
+- **Initial Bulk Setup (Many Games):** Connect the SATA HDD directly to your PC via a SATA/USB adapter (`50–100+ MB/s`).
+- **Large Individual Games (`DVD5` / `DVD9` ISOs over ~2.5 GB):** Use **HDL Game Installer** (`~2.0–2.4 MB/s` over lightweight UDP), then connect via NBD for quick post-install management.
+- **Everyday Maintenance (Cover Art, 3D Browser 2.0 Icons, `.cfg` Files, Saves, `+OPL`, or Small Games):** Use this **NBD → WSL2 → iSCSI** bridge (`32 KB` half-buffer) for zero disassembly, Secure Boot compatibility, and one-click access.
+
+---
+
+## Final Conclusion
+
+While NBD is undeniably convenient for accessing the PS2's internal HDD over the network, its default implementation behaves terribly for general-purpose or sustained large transfers. I am genuinely grateful to the homebrew developers and community members—none of this would exist without their work, and I take zero credit away from what they built—but the lack of rigorous real-world stress testing and proper documentation around the hardware's actual limits is frankly ridiculous.
+
+Equally frustrating is how often the standard community advice boils down to *"just switch to Linux"* or *"disable Secure Boot and run unsigned drivers"* instead of addressing the underlying bottleneck. Telling end users to compromise their host OS security or abandon their daily environment to work around an undocumented 64 KB buffer ceiling is not a real solution—it is just avoiding the engineering work.
+
+These kinds of recommendations and architectural shifts are not something you just push out of the blue. While I understand that older solutions had become stuck in time, you must first verify that the new standard you expect people to adopt is actually reliable in practice—performing just as well, if not better, alongside its new features. Replacing a solid tool capable of transferring any game with one that cannot sustain large transfers due to hardware limitations—**AND NOT DOCUMENTING THAT ANYWHERE**—is a massive failure. Rushing into half-baked replacements without real-world testing creates more problems than it solves, and that is simply not the right path.
+
+From my perspective, there are actual software professionals contributing to these projects—people who write code for a living in their day jobs, which naturally sets high expectations for what gets released, especially when looking at other console scenes whose tools remain rock-solid to this day even if development stopped years ago. Looking at this NBD implementation as an Electrical Engineer with foundational training in C/C++, embedded systems, and years of hands-on hardware experience, the lack of flow control and validation here feels subpar and amateurish. How can anyone justify replacing a proven solution with one that cannot reliably perform the core job of its predecessor—**WITH A COMPLETE LACK OF DOCUMENTATION AND STRESS TESTING ON REAL HARDWARE**? Even though the vast majority of the community has moved on to PS2 Slim models (which made up most of the console's retail sales), that is still no excuse to leave Fat/HDD users in the dark due to a lack of basic engineering rigor and support.
+
+As I said, I will never take credit away from what this community has accomplished:
+- **Want to run homebrew on the console?** You can.
+- **Want to play backups of your own games?** You can.
+- **Want to manage internal partitions and upload artwork/assets for your game loaders?** You can.
+- **Want to transfer your full game library over the network to your reliable Fat PS2?** That is where it falls apart.
+
+The problem isn't the older tools—for the sole purpose of installing games over the network, those legacy solutions are actually excellent. The problem lies with the modern "all-in-one" network management approach (`NBD`), where zero thought was given to the console's actual hardware limitations, user accessibility, or real-world stress testing.
+
+And here I am, frustrated after spending hours trying to engineer a workaround to make it viable—only to reach the honest conclusion that, for large games, it simply cannot be done reliably. Smaller games and loader assets work fine up until a certain point over NBD (though I haven't tested bulk-transferring 1,000+ art files at once since that isn't my use case), and frankly I don't want to sink any more time into this project than I already have.
+
+To close this off, I just want to say: **be better.** Build better solutions, validate those solutions, stress-test them to the absolute limit, and stop relying on the same old "cookie-cutter recipe" without verifying whether things actually work properly under real loads. Tell the community to stop telling users to switch operating systems or install unsigned drivers just to prop up a broken workaround. Build tools that work reliably across use cases, across operating systems, and for everyday end users—and stop spewing the same garbage as if it were the actual fucking solution.
