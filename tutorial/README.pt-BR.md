@@ -127,7 +127,7 @@ while true; do
             fi
 
             echo ""
-            echo "[0/4] Verificando se o servidor NBD do PS2 responde em $IP:10809..."
+            echo "[1/5] Verificando se o servidor NBD do PS2 responde em $IP:10809..."
             if ! timeout 3 bash -c "</dev/tcp/$IP/10809" 2>/dev/null; then
                 echo ""
                 echo "[ERRO] Servidor NBD do PS2 nao encontrado em $IP:10809."
