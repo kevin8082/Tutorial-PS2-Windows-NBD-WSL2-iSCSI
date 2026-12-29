@@ -2,7 +2,7 @@
 
 A clean, automated **WSL2 + NBD + iSCSI** bridge that allows **PFS2 HDD Manager** (and other Windows PS2 tools) to access your PlayStation 2 internal HDD over the network on **Windows 11** — **without disabling Secure Boot, enabling Test Signing, or installing unsigned drivers**.
 
-Validated on real hardware (**PS2 Fat SCPH-50011 + Official Network Adapter + SATA HDD**) across **CD-ROM**, **DVD5**, and **DVD9 (7.93 GiB / 8.52 GB)** stress tests using a **32 KB (`X/2`) IOP half-buffer tuning** — mapping both the maximum sustained throughput (`~0.50 MB/s`) and the ~90-minute (`~2.5 GiB`) continuous session ceiling of the PS2 IOP's `nbdsvr` implementation.
+Validated on real hardware (**PS2 Fat SCPH-50011 + Official Network Adapter + SATA HDD**) across **CD-ROM**, **DVD5**, and **DVD9 (7.93 GiB / 8.52 GB)** stress tests using standard NBD/iSCSI block alignment alongside `--bsoflags="sync"` (which preserves full 3D Browser 2.0 partition icon editing in **PFS2 HDD Manager**) — mapping both the maximum sustained throughput (`~0.50 MB/s`) and the `~90-minute` (`~2.5 GiB`) continuous session ceiling of the PS2 IOP's `nbdsvr` implementation.
 
 ---
 
@@ -24,8 +24,8 @@ Validated on real hardware (**PS2 Fat SCPH-50011 + Official Network Adapter + SA
 | Use Case | Recommended Method |
 | :--- | :--- |
 | **Initial bulk setup** (copying an entire library of 50+ games at once) | Connect the SATA HDD directly to your PC via SATA/USB adapter |
-| **Large individual games** (`DVD5` / `DVD9` ISOs over ~2.5 GB, such as *God of War II*) | Use **HDL Game Installer** (`~2.0–2.4 MB/s` over UDP), then manage art/configs via NBD |
-| **Everyday maintenance** (OPL cover art, 3D Browser 2.0 icons, `.cfg` files, saves, `+OPL` management, or small games) | **Use this NBD → iSCSI network bridge** (zero disassembly, one-click connection, Secure Boot enabled) |
+| **Large PS2 games** (`DVD5` / `DVD9` ISOs, such as *God of War I & II*) | Use **HDL Server** (`HDLD_SVR` / **PFS BatchKit Manager**) at **`~5.0–5.45 MB/s`** (`~43.7 Mbps`) over UDP, then customize 3D icons/art via NBD |
+| **Everyday maintenance & PS1 titles** (OPL cover art, 3D Browser 2.0 partition icons, `.cfg` files, saves, `+OPL` management, or PS1 `POPS` games) | **Use this NBD → iSCSI network bridge** (zero disassembly, one-click connection, Secure Boot enabled) |
 
 ---
 
