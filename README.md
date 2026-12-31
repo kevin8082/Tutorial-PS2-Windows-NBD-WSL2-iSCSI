@@ -21,7 +21,7 @@ Validated on real hardware (**PS2 Fat SCPH-50011 + Official Network Adapter + SA
 
 ## Companion Tool
 
-- 🛠️ **[PS2-Game-Bench](https://github.com)** — Standalone Windows PowerShell CLI (shared *as-is*) that unifies batch **HDL Server** installs (`CD` BIN/CUE auto-conversion + `DVD5`/`DVD9` via `hdl_dump` at ~5 MB/s) and one-key **WSL2 NBD-to-iSCSI** (`~/ps2.sh`) launching in a single menu.
+- 🛠️ **[PS2-Game-Bench](https://github.com/kevin8082/PS2-Game-Bench)** — Standalone Windows PowerShell CLI (shared *as-is*) that unifies batch **HDL Server** installs (`CD` BIN/CUE auto-conversion + `DVD5`/`DVD9` via `hdl_dump` at ~5 MB/s) and one-key **WSL2 NBD-to-iSCSI** (`~/ps2.sh`) launching in a single menu.
 
 ---
 
