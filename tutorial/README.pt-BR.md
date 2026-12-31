@@ -126,7 +126,7 @@ while true; do
                 IP="$DEFAULT_IP"
             fi
 
-            echo ""
+            clear
             echo "[1/5] Verificando se o servidor NBD do PS2 responde em $IP:10809..."
             if ! timeout 3 bash -c "</dev/tcp/$IP/10809" 2>/dev/null; then
                 echo ""
@@ -164,7 +164,7 @@ while true; do
             read -p "Pressione [ENTER] para voltar ao menu..."
             ;;
         3)
-            echo ""
+            clear
             echo "Limpando sessoes do Windows, iSCSI e NBD..."
             disconnect_windows
             sudo tgtadm --lld iscsi --op delete --force --mode target --tid 1 2>/dev/null
