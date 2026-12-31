@@ -19,12 +19,18 @@ Validated on real hardware (**PS2 Fat SCPH-50011 + Official Network Adapter + SA
 
 ---
 
+## Companion Tool
+
+- 🛠️ **[PS2-Game-Bench](https://github.com)** — Standalone Windows PowerShell CLI (shared *as-is*) that unifies batch **HDL Server** installs (`CD` BIN/CUE auto-conversion + `DVD5`/`DVD9` via `hdl_dump` at ~5 MB/s) and one-key **WSL2 NBD-to-iSCSI** (`~/ps2.sh`) launching in a single menu.
+
+---
+
 ## When Should I Use This?
 
 | Use Case | Recommended Method |
 | :--- | :--- |
 | **Initial bulk setup** (copying an entire library of 50+ games at once) | Connect the SATA HDD directly to your PC via SATA/USB adapter |
-| **Large PS2 games** (`DVD5` / `DVD9` ISOs, such as *God of War I & II*) | Use **HDL Server** (`HDLD_SVR` / **PFS BatchKit Manager**) at **`~5.0–5.45 MB/s`** (`~43.7 Mbps`) over UDP, then customize 3D icons/art via NBD |
+| **Large PS2 games** (`DVD5` / `DVD9` ISOs, such as *God of War I & II*) | Use **HDL Server** (`HDLD_SVR` / **[PS2-Game-Bench](https://github.com)**) at **~5.0–5.45 MB/s** (`~43.7 Mbps`) over UDP, then customize 3D icons/art via NBD |
 | **Everyday maintenance & PS1 titles** (OPL cover art, 3D Browser 2.0 partition icons, `.cfg` files, saves, `+OPL` management, or PS1 `POPS` games) | **Use this NBD → iSCSI network bridge** (zero disassembly, one-click connection, Secure Boot enabled) |
 
 ---
